@@ -90,6 +90,10 @@
     </div>
 
     <div class="flex items-center gap-2">
+      <button id="btnApiKeyModal" type="button" class="text-xs font-medium text-amber-400 hover:text-amber-300 px-2.5 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 transition flex items-center gap-1.5">
+        <span id="apiKeyDot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+        <span>API Key</span>
+      </button>
       <button id="btnResetDefaults" type="button" class="text-xs font-medium text-zinc-400 hover:text-white px-2.5 py-1.5 rounded-lg border border-zinc-800 hover:bg-zinc-800/60 transition">
         Reset Demo
       </button>
@@ -626,6 +630,28 @@
 
   <audio id="bgAudioEl" crossorigin="anonymous" preload="auto"></audio>
 
+  <!-- API Key Settings Modal -->
+  <div id="apiKeyModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#12141c] border border-zinc-800 rounded-2xl p-5 w-full max-w-md space-y-4 shadow-2xl">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-white">Gemini API Key Settings</h3>
+          <p class="text-xs text-zinc-400 mt-0.5">Saved locally on your device only. Never shared.</p>
+        </div>
+        <button id="btnCloseApiModal" type="button" class="text-zinc-400 hover:text-white text-lg leading-none px-1">&times;</button>
+      </div>
+      <div class="space-y-2">
+        <label class="block text-xs font-semibold text-zinc-300">Your Free Gemini API Key</label>
+        <input id="inpGeminiApiKey" type="password" placeholder="AIzaSy..." class="w-full bg-[#0c0e13] border border-zinc-700 focus:border-orange-500 rounded-xl px-3.5 py-2.5 text-xs font-mono text-white outline-none" />
+        <p class="text-[11px] text-zinc-400">Get a free key in 30 seconds at <a href="https://aistudio.google.com/apikey" target="_blank" class="text-orange-400 underline">aistudio.google.com/apikey</a>.</p>
+      </div>
+      <div class="flex items-center justify-between pt-2">
+        <button id="btnClearApiKey" type="button" class="text-xs font-medium text-red-400 hover:text-red-300">Clear Key</button>
+        <button id="btnSaveApiKey" type="button" class="bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs px-4 py-2 rounded-xl transition">Save & Connect</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function () {
       if (window.Telegram && window.Telegram.WebApp) {
@@ -910,25 +936,55 @@
         view.setUint16(34, 16, true);
         writeStr(36, "data");
         view.setUint32(40, bytes.byteLength, true);
-
         const wavBlob = new Blob([wavHeader, bytes], { type: "audio/wav" });
         return URL.createObjectURL(wavBlob);
       }
 
-      async function fetchWithRetry(url, options, maxRetries = 4) {
-        let delay = 1000;
+      async function fetchWithRetry(url, options, maxRetries = 3) {
+        let lastErr;
         for (let attempt = 0; attempt < maxRetries; attempt++) {
-          const response = await fetch(url, options);
-          if (response.ok) return response;
-          if (response.status === 429 || response.status >= 500) {
-            await new Promise((r) => setTimeout(r, delay));
-            delay *= 2;
-            continue;
+          try {
+            const res = await fetch(url, options);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res;
+          } catch (err) {
+            lastErr = err;
+            await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
           }
-          throw new Error(`API HTTP ${response.status}`);
         }
-        throw new Error("Max retries reached");
+        throw lastErr;
       }
+
+      function getGeminiApiKey() {
+        return localStorage.getItem("reelforge_gemini_api_key") || "";
+      }
+
+      function updateApiKeyIndicator() {
+        const hasKey = Boolean(getGeminiApiKey().trim());
+        const dot = document.getElementById("apiKeyDot");
+        if (dot) {
+          dot.className = hasKey ? "w-2 h-2 rounded-full bg-emerald-400" : "w-2 h-2 rounded-full bg-zinc-500";
+        }
+      }
+
+      const apiModal = document.getElementById("apiKeyModal");
+      document.getElementById("btnApiKeyModal").addEventListener("click", () => {
+        document.getElementById("inpGeminiApiKey").value = getGeminiApiKey();
+        apiModal.classList.remove("hidden");
+      });
+      document.getElementById("btnCloseApiModal").addEventListener("click", () => apiModal.classList.add("hidden"));
+      document.getElementById("btnSaveApiKey").addEventListener("click", () => {
+        const val = document.getElementById("inpGeminiApiKey").value.trim();
+        localStorage.setItem("reelforge_gemini_api_key", val);
+        updateApiKeyIndicator();
+        apiModal.classList.add("hidden");
+      });
+      document.getElementById("btnClearApiKey").addEventListener("click", () => {
+        localStorage.removeItem("reelforge_gemini_api_key");
+        document.getElementById("inpGeminiApiKey").value = "";
+        updateApiKeyIndicator();
+      });
+      updateApiKeyIndicator();
 
       async function synthesizeAiVoiceover() {
         const script = (state.voiceScript || "").trim();
@@ -943,7 +999,11 @@
         lblStatus.textContent = "Synthesizing energetic commentary...";
 
         try {
-          const apiKey = "";
+          const apiKey = getGeminiApiKey();
+          if (!apiKey) {
+            apiModal.classList.remove("hidden");
+            throw new Error("Missing API key");
+          }
           const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
           const payload = {
             contents: [
@@ -2083,7 +2143,11 @@
         appendChatBubble("ai", "Researching live stats & building a complete 6-scene high-retention reel + Hinglish voiceover...");
 
         try {
-          const apiKey = "";
+          const apiKey = getGeminiApiKey();
+          if (!apiKey) {
+            apiModal.classList.remove("hidden");
+            throw new Error("Missing API key");
+          }
           const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
           const systemInstruction = `You are the lead scriptwriter & motion-graphics director for a viral cricket analytics channel like @professorofwhy.cricket.
@@ -2169,7 +2233,11 @@ Use Google Search if needed so numbers and squads are accurate. Return a JSON ob
         badge.className = "text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-lg bg-orange-500/20 text-orange-400";
 
         try {
-          const apiKey = "";
+          const apiKey = getGeminiApiKey();
+          if (!apiKey) {
+            apiModal.classList.remove("hidden");
+            throw new Error("Missing API key");
+          }
           const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
           const payload = {
             contents: [{ role: "user", parts: [{ text: `Research this cricket match and provide a factual pre-match tactical brief: ${query}` }] }],
