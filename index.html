@@ -934,6 +934,12 @@
         view.setUint32(28, sampleRate * 2, true);
         view.setUint16(32, 2, true);
         view.setUint16(34, 16, true);
+        writeStr(36, "data");
+        view.setUint32(40, bytes.byteLength, true);
+        const wavBlob = new Blob([wavHeader, bytes], { type: "audio/wav" });
+        return URL.createObjectURL(wavBlob);
+      }
+
       async function fetchWithRetry(url, options, maxRetries = 2) {
         let lastErr;
         for (let attempt = 0; attempt < maxRetries; attempt++) {
