@@ -2257,7 +2257,9 @@ Use Google Search if needed so numbers and squads are accurate. Return a JSON ob
           const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
           if (!rawText) throw new Error("Empty analysis response");
 
-          const brief = JSON.parse(rawText);
+          const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+          if (!jsonMatch) throw new Error("AI did not return valid JSON");
+          const brief = JSON.parse(jsonMatch[0]);
           if (brief.matchTitle) document.getElementById("inpAnMatchTitle").value = brief.matchTitle;
           if (brief.h2hAndForm) document.getElementById("inpAnH2H").value = brief.h2hAndForm;
           if (brief.pitchReport) document.getElementById("inpAnPitch").value = brief.pitchReport;
@@ -2279,7 +2281,8 @@ Use Google Search if needed so numbers and squads are accurate. Return a JSON ob
           badge.textContent = "Researched";
           badge.className = "text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-400";
         } catch (err) {
-          lblStatus.textContent = "Couldn't fetch live stats—edit the fields manually and approve.";
+          console.error("Analysis error:", err);
+          lblStatus.textContent = `Error: ${err.message || "Couldn't fetch live stats"} — check API Key or edit manually.`;
           badge.textContent = "Manual";
           badge.className = "text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-lg bg-zinc-800 text-zinc-300";
         } finally {
