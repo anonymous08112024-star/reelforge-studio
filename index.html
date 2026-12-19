@@ -934,22 +934,22 @@
         view.setUint32(28, sampleRate * 2, true);
         view.setUint16(32, 2, true);
         view.setUint16(34, 16, true);
-        writeStr(36, "data");
-        view.setUint32(40, bytes.byteLength, true);
-        const wavBlob = new Blob([wavHeader, bytes], { type: "audio/wav" });
-        return URL.createObjectURL(wavBlob);
-      }
-
-      async function fetchWithRetry(url, options, maxRetries = 3) {
+      async function fetchWithRetry(url, options, maxRetries = 2) {
         let lastErr;
         for (let attempt = 0; attempt < maxRetries; attempt++) {
           try {
             const res = await fetch(url, options);
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            if (!res.ok) {
+              if (res.status === 429) {
+                throw new Error("HTTP 429 (Rate limit reached — wait 1 min or use a different model)");
+              }
+              throw new Error(`HTTP ${res.status}`);
+            }
             return res;
           } catch (err) {
             lastErr = err;
-            await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+            if (String(err.message).includes("429")) break;
+            await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
           }
         }
         throw lastErr;
@@ -2148,15 +2148,14 @@
             apiModal.classList.remove("hidden");
             throw new Error("Missing API key");
           }
-          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
 
           const systemInstruction = `You are the lead scriptwriter & motion-graphics director for a viral cricket analytics channel like @professorofwhy.cricket.
 Your job is to create a COMPLETE, high-value, 35-45 second, 6-scene vertical video packed with genuine tactical insights, real player matchups, historical form stats, and a punchy Hinglish voiceover script (85-110 words).
-Use Google Search if needed so numbers and squads are accurate. Return a JSON object with reply, preset, accent, handle, matchTag, recordTag, tabs, s1, sForm, s2, s3, sReasons, s4, and voiceScript.`;
+Return a JSON object with reply, preset, accent, handle, matchTag, recordTag, tabs, s1, sForm, s2, s3, sReasons, s4, and voiceScript.`;
 
           const payload = {
             contents: [{ role: "user", parts: [{ text: prompt }] }],
-            tools: [{ google_search: {} }],
             systemInstruction: { parts: [{ text: systemInstruction }] },
             generationConfig: { responseMimeType: "application/json" },
           };
@@ -2238,10 +2237,9 @@ Use Google Search if needed so numbers and squads are accurate. Return a JSON ob
             apiModal.classList.remove("hidden");
             throw new Error("Missing API key");
           }
-          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
           const payload = {
             contents: [{ role: "user", parts: [{ text: `Research this cricket match and provide a factual pre-match tactical brief: ${query}` }] }],
-            tools: [{ google_search: {} }],
             systemInstruction: {
               parts: [{ text: "Return a JSON object with: { matchTitle, h2hAndForm, pitchReport, tacticalAngle, reason1, reason2, reason3 }." }],
             },
