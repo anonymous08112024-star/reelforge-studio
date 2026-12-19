@@ -965,6 +965,33 @@
         return localStorage.getItem("reelforge_gemini_api_key") || "";
       }
 
+      async function callGeminiWithFallback(payload) {
+        const apiKey = getGeminiApiKey();
+        if (!apiKey) {
+          apiModal.classList.remove("hidden");
+          throw new Error("Missing API key");
+        }
+        const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
+        let lastErr = new Error("All models failed");
+        for (const model of models) {
+          try {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+            const res = await fetchWithRetry(apiUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+            });
+            return await res.json();
+          } catch (err) {
+            lastErr = err;
+            const msg = String(err.message || "");
+            if (msg.includes("404") || msg.includes("429")) continue;
+            throw err;
+          }
+        }
+        throw lastErr;
+      }
+
       function updateApiKeyIndicator() {
         const hasKey = Boolean(getGeminiApiKey().trim());
         const dot = document.getElementById("apiKeyDot");
@@ -2149,13 +2176,6 @@
         appendChatBubble("ai", "Researching live stats & building a complete 6-scene high-retention reel + Hinglish voiceover...");
 
         try {
-          const apiKey = getGeminiApiKey();
-          if (!apiKey) {
-            apiModal.classList.remove("hidden");
-            throw new Error("Missing API key");
-          }
-          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-
           const systemInstruction = `You are the lead scriptwriter & motion-graphics director for a viral cricket analytics channel like @professorofwhy.cricket.
 Your job is to create a COMPLETE, high-value, 35-45 second, 6-scene vertical video packed with genuine tactical insights, real player matchups, historical form stats, and a punchy Hinglish voiceover script (85-110 words).
 Return a JSON object with reply, preset, accent, handle, matchTag, recordTag, tabs, s1, sForm, s2, s3, sReasons, s4, and voiceScript.`;
@@ -2166,12 +2186,7 @@ Return a JSON object with reply, preset, accent, handle, matchTag, recordTag, ta
             generationConfig: { responseMimeType: "application/json" },
           };
 
-          const res = await fetchWithRetry(apiUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-          });
-          const result = await res.json();
+          const result = await callGeminiWithFallback(payload);
           const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
           if (!rawJson) throw new Error("Empty AI response");
 
@@ -2238,12 +2253,6 @@ Return a JSON object with reply, preset, accent, handle, matchTag, recordTag, ta
         badge.className = "text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-lg bg-orange-500/20 text-orange-400";
 
         try {
-          const apiKey = getGeminiApiKey();
-          if (!apiKey) {
-            apiModal.classList.remove("hidden");
-            throw new Error("Missing API key");
-          }
-          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
           const payload = {
             contents: [{ role: "user", parts: [{ text: `Research this cricket match and provide a factual pre-match tactical brief: ${query}` }] }],
             systemInstruction: {
@@ -2252,12 +2261,7 @@ Return a JSON object with reply, preset, accent, handle, matchTag, recordTag, ta
             generationConfig: { responseMimeType: "application/json" },
           };
 
-          const res = await fetchWithRetry(apiUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-          });
-          const data = await res.json();
+          const data = await callGeminiWithFallback(payload);
           const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
           if (!rawText) throw new Error("Empty analysis response");
 
