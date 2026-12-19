@@ -1,0 +1,2405 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ReelForge Studio — Sports Motion-Graphics Generator</title>
+  <!-- Telegram Mini App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Anton (Condensed Display) & Inter (Clean HUD UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Anton', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f1115;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #272b36;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b4252;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #262a34;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      background: #ff5a1f;
+      margin-top: -5px;
+      box-shadow: 0 0 10px rgba(255, 90, 31, 0.6);
+    }
+
+    .canvas-shadow {
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+  </style>
+</head>
+<body class="bg-[#090a0d] text-zinc-100 font-sans antialiased selection:bg-orange-500 selection:text-white min-h-screen flex flex-col">
+
+  <!-- Top App Studio Bar -->
+  <header class="border-b border-zinc-800/80 bg-[#0d0f14]/90 backdrop-blur-md sticky top-0 z-30 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-lg shadow-orange-500/20">
+        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.91 11.672a.375.375 0 010 .656l-5.603 3.113a.375.375 0 01-.557-.328V8.887c0-.286.307-.466.557-.327l5.603 3.112z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-bold text-sm sm:text-base tracking-tight text-white">ReelForge Studio</h1>
+          <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">1080×1920</span>
+        </div>
+        <p class="text-[11px] text-zinc-400 hidden sm:block">Client-side Sports Motion-Graphics Generator</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="btnResetDefaults" type="button" class="text-xs font-medium text-zinc-400 hover:text-white px-2.5 py-1.5 rounded-lg border border-zinc-800 hover:bg-zinc-800/60 transition">
+        Reset Demo
+      </button>
+      <button id="btnTopExport" type="button" class="text-xs font-semibold bg-orange-600 hover:bg-orange-500 active:scale-[0.98] text-white px-3.5 py-1.5 rounded-lg shadow-lg shadow-orange-600/25 transition flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+        </svg>
+        <span>Export Video</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Responsive Split Workspace -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-6 p-3 sm:p-5">
+
+    <!-- LEFT / TOP PANEL: Customization Controls -->
+    <section class="lg:col-span-7 xl:col-span-7 flex flex-col gap-4 order-2 lg:order-1 pb-12">
+
+      <!-- Section Tabs -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar bg-[#111319] p-1.5 rounded-xl border border-zinc-800/80 sticky top-[57px] z-20">
+        <button type="button" data-panel="step1" class="panel-tab active flex-1 min-w-fit px-3 py-2 rounded-lg text-xs font-bold bg-gradient-to-r from-orange-600 to-amber-600 text-white shadow flex items-center justify-center gap-1.5 transition">
+          <span>1. Analysis</span>
+        </button>
+        <button type="button" data-panel="aichat" class="panel-tab flex-1 min-w-fit px-3 py-2 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition">
+          ✨ AI Director
+        </button>
+        <button type="button" data-panel="theme" class="panel-tab flex-1 min-w-fit px-3 py-2 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition">
+          HUD & Theme
+        </button>
+        <button type="button" data-panel="scene1" class="panel-tab flex-1 min-w-fit px-3 py-2 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition">
+          Hook
+        </button>
+        <button type="button" data-panel="scene2" class="panel-tab flex-1 min-w-fit px-3 py-2 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition">
+          Counter
+        </button>
+        <button type="button" data-panel="scene3" class="panel-tab flex-1 min-w-fit px-3 py-2 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition">
+          Duel
+        </button>
+        <button type="button" data-panel="scene4" class="panel-tab flex-1 min-w-fit px-3 py-2 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition">
+          Audio
+        </button>
+      </div>
+
+      <!-- STEP 1 PANEL: MATCH RESEARCH & DEEP ANALYSIS -->
+      <div id="panel-step1" class="editor-panel bg-[#12141c] border border-zinc-800/80 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-zinc-800/80 pb-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-bold text-white">Step 1: Match Research & Deep Analysis</h2>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Google Search Grounded</span>
+            </div>
+            <p class="text-xs text-zinc-400 mt-0.5">Verify real stats, pitch report & tactical reasons before writing the script</p>
+          </div>
+          <span id="lblAnalysisBadge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-lg bg-zinc-800 text-zinc-400">Draft</span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="inpMatchQuery" type="text" placeholder="Enter match (e.g., MI vs CSK IPL, IND vs AUS 3rd T20I, Strikers vs Thunder)..." class="flex-1 bg-[#0c0e13] border border-zinc-700 focus:border-orange-500 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 outline-none transition" />
+          <button id="btnRunAnalysis" type="button" class="bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 active:scale-[0.98] text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg shadow-orange-600/20 transition flex items-center justify-center gap-1.5 shrink-0">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <span id="lblRunAnalysisBtn">Analyze Match</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-match="Adelaide Strikers vs Sydney Thunder BBL" class="match-chip text-[11px] font-medium bg-[#181b25] hover:bg-zinc-800 text-zinc-300 border border-zinc-700/70 px-2.5 py-1 rounded-lg transition">
+            🏏 Strikers vs Thunder (BBL)
+          </button>
+          <button type="button" data-match="MI vs CSK IPL key stats and matchups" class="match-chip text-[11px] font-medium bg-[#181b25] hover:bg-zinc-800 text-zinc-300 border border-zinc-700/70 px-2.5 py-1 rounded-lg transition">
+            🔥 MI vs CSK (IPL)
+          </button>
+          <button type="button" data-match="India vs Australia T20I pitch report and form" class="match-chip text-[11px] font-medium bg-[#181b25] hover:bg-zinc-800 text-zinc-300 border border-zinc-700/70 px-2.5 py-1 rounded-lg transition">
+            ⚡ IND vs AUS (T20I)
+          </button>
+        </div>
+
+        <div id="analysisBriefBox" class="space-y-3 pt-1">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Detected Match & Series</label>
+              <input id="inpAnMatchTitle" type="text" value="Adelaide Strikers vs Sydney Thunder" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-xs font-semibold text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Head-to-Head & Recent Form</label>
+              <input id="inpAnH2H" type="text" value="Thunder lead recent form 6-4; Strikers lost 6 straight" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-xs font-semibold text-white outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Venue, Pitch Report & Conditions</label>
+            <input id="inpAnPitch" type="text" value="Manuka Oval — Pace bounce early, average 1st innings 168, dew factor late" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-xs text-zinc-200 outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Core Tactical Story & Hot Take (Editable)</label>
+            <textarea id="inpAnAngle" rows="3" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl p-2.5 text-xs text-zinc-200 leading-relaxed outline-none" placeholder="Why will the favorite lose or win?">Everyone expects Strikers to dominate with big names, but Ben Stokes hasn't played T20s in 2+ years and 5 new players are starting together. Thunder's pace duo (Boult + Ferguson) and Warner's 433-run season tilt the odds.</textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[10px] font-bold text-orange-400 uppercase mb-1">Reason 1</label>
+              <input id="inpAnR1" type="text" value="5 new faces playing first match together" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-2.5 py-2 text-xs text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-orange-400 uppercase mb-1">Reason 2</label>
+              <input id="inpAnR2" type="text" value="Boult + Ferguson express pace threat" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-2.5 py-2 text-xs text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-orange-400 uppercase mb-1">Reason 3</label>
+              <input id="inpAnR3" type="text" value="Warner scored 433 runs last season" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-2.5 py-2 text-xs text-white outline-none" />
+            </div>
+          </div>
+
+          <div id="analysisSourcesBox" class="hidden bg-[#0c0e13] border border-zinc-800/80 rounded-xl p-2.5 text-[11px] text-zinc-400">
+            <span class="font-bold text-zinc-300">Sources: </span>
+            <span id="analysisSourcesList"></span>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-zinc-800/80">
+            <span id="lblAnalysisStatus" class="text-[11px] text-zinc-400">Review & edit any stat above before approving.</span>
+            <button id="btnApproveAnalysis" type="button" class="bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-bold text-xs px-4 py-2 rounded-xl shadow-lg shadow-emerald-600/20 transition flex items-center gap-1.5">
+              <span>Approve Analysis</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 0: AI CHAT DIRECTOR -->
+      <div id="panel-aichat" class="editor-panel hidden bg-[#12141c] border border-zinc-800/80 rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5">
+        <div class="flex items-center justify-between border-b border-zinc-800/80 pb-3">
+          <div>
+            <h2 class="text-sm font-bold text-white">AI Reel Director</h2>
+            <p class="text-xs text-zinc-400">Describe your match, angle, or edits in plain everyday language</p>
+          </div>
+          <button id="btnGenerateVoice" type="button" class="text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg transition">
+            <span id="lblGenVoiceBtn">Generate AI Voice</span>
+          </button>
+        </div>
+
+        <div id="aiChatFeed" class="bg-[#0c0e13] border border-zinc-800 rounded-xl p-3 space-y-2.5 max-h-[260px] overflow-y-auto text-xs">
+          <div class="flex items-start gap-2.5">
+            <div class="w-6 h-6 rounded-md bg-orange-600 flex items-center justify-center text-[11px] font-bold text-white shrink-0 mt-0.5">AI</div>
+            <div class="bg-[#151822] border border-zinc-800 rounded-xl rounded-tl-none p-2.5 text-zinc-200 max-w-[88%] leading-relaxed">
+              Hi! Tell me which match you want to cover (or paste your approved brief from Step 1) and I'll generate all 6 scenes + Hinglish commentary script + voiceover.
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-prompt="Make a viral Hinglish reel about Kohli vs Bumrah IPL clash in midnight blue theme" class="ai-chip text-[11px] bg-[#181b25] hover:bg-zinc-800 text-zinc-300 border border-zinc-700/70 px-2.5 py-1 rounded-lg transition">
+            ⚡ Kohli vs Bumrah (Midnight Blue)
+          </button>
+          <button type="button" data-prompt="Switch to crimson theme and set counter stat to 264 with Rohit Sharma spotlight" class="ai-chip text-[11px] bg-[#181b25] hover:bg-zinc-800 text-zinc-300 border border-zinc-700/70 px-2.5 py-1 rounded-lg transition">
+            🔥 Rohit 264 (Crimson)
+          </button>
+        </div>
+
+        <form id="aiChatForm" class="flex gap-2">
+          <input id="inpAiPrompt" type="text" placeholder="Ask AI to rewrite scenes, change colors, or build a new match reel..." class="flex-1 bg-[#0c0e13] border border-zinc-700 focus:border-orange-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none" />
+          <button id="btnSendAi" type="submit" class="bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition">
+            Apply
+          </button>
+        </form>
+      </div>
+
+      <!-- PANEL 1: HUD & THEME -->
+      <div id="panel-theme" class="editor-panel hidden bg-[#12141c] border border-zinc-800/80 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="border-b border-zinc-800/80 pb-3">
+          <h2 class="text-sm font-bold text-white">HUD & Stadium Theme</h2>
+          <p class="text-xs text-zinc-400">Customize pitch colors, accent highlights, and header/footer tags</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 mb-2">Stadium Preset</label>
+          <div class="grid grid-cols-3 gap-2.5">
+            <button type="button" data-preset="emerald" class="theme-preset-btn ring-2 ring-orange-500 bg-[#0E331E] border border-emerald-500/40 rounded-xl p-2.5 text-left transition">
+              <div class="text-xs font-bold text-white">Turf Emerald</div>
+              <div class="text-[10px] text-emerald-300">Classic Pitch</div>
+            </button>
+            <button type="button" data-preset="midnight" class="theme-preset-btn bg-[#0C1B36] border border-cyan-500/40 rounded-xl p-2.5 text-left transition">
+              <div class="text-xs font-bold text-white">Midnight Blue</div>
+              <div class="text-[10px] text-cyan-300">Night Match</div>
+            </button>
+            <button type="button" data-preset="crimson" class="theme-preset-btn bg-[#2B0D18] border border-amber-500/40 rounded-xl p-2.5 text-left transition">
+              <div class="text-xs font-bold text-white">Royal Crimson</div>
+              <div class="text-[10px] text-amber-300">High Stakes</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Accent Highlight Color</label>
+            <div class="flex items-center gap-2.5 bg-[#0c0e13] border border-zinc-800 rounded-xl px-3 py-2">
+              <input id="inpAccentColor" type="color" value="#FF5A1F" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0" />
+              <span id="lblAccentHex" class="text-xs font-mono font-bold text-zinc-300">#FF5A1F</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1.5">
+              Scene Duration: <span id="lblSceneSec" class="text-orange-400 font-bold">6.0s</span> <span class="text-zinc-500">(Total: <span id="lblTotalSec">36.0s</span>)</span>
+            </label>
+            <div class="bg-[#0c0e13] border border-zinc-800 rounded-xl px-3 py-2.5 flex items-center">
+              <input id="inpSceneDuration" type="range" min="4.5" max="9" step="0.5" value="6" class="w-full" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Channel Handle</label>
+            <input id="inpHandle" type="text" value="@PROFESSOROFWHY" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-xs font-semibold text-white outline-none transition" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Match Pill Tag</label>
+            <input id="inpMatchTag" type="text" value="BBL 16 • MATCH 3" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-xs font-semibold text-white outline-none transition" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Series / Record Pill</label>
+            <input id="inpRecordTag" type="text" value="PICK RECORD 1/2" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-xs font-semibold text-white outline-none transition" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Bottom Progress Pill Labels (6 Scenes)</label>
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            <input id="inpTab0" type="text" value="HOOK" maxlength="10" class="bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-2 py-2 text-[11px] font-bold text-center text-white uppercase outline-none" />
+            <input id="inpTab1" type="text" value="FORM" maxlength="10" class="bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-2 py-2 text-[11px] font-bold text-center text-white uppercase outline-none" />
+            <input id="inpTab2" type="text" value="KEY STAT" maxlength="10" class="bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-2 py-2 text-[11px] font-bold text-center text-white uppercase outline-none" />
+            <input id="inpTab3" type="text" value="DUEL" maxlength="10" class="bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-2 py-2 text-[11px] font-bold text-center text-white uppercase outline-none" />
+            <input id="inpTab4" type="text" value="3 REASONS" maxlength="10" class="bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-2 py-2 text-[11px] font-bold text-center text-white uppercase outline-none" />
+            <input id="inpTab5" type="text" value="VERDICT" maxlength="10" class="bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-2 py-2 text-[11px] font-bold text-center text-white uppercase outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 2: SCENE 1 (HOOK CARD) -->
+      <div id="panel-scene1" class="editor-panel hidden bg-[#12141c] border border-zinc-800/80 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-zinc-800/80 pb-3">
+          <div>
+            <h2 class="text-sm font-bold text-white">Scene 1 — Kinetic Hook Card</h2>
+            <p class="text-xs text-zinc-400">Word-by-word slam headline with high-contrast accent box</p>
+          </div>
+          <button type="button" data-jump="0" class="jump-scene-btn text-xs font-semibold px-2.5 py-1 rounded-lg bg-orange-500/15 text-orange-400 border border-orange-500/30 hover:bg-orange-500/25">
+            Preview Scene 1
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Top Kicker Badge</label>
+            <input id="inpS1Kicker" type="text" value="TACTICAL UPSET ALERT" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-xs font-semibold text-white uppercase outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Floating Stat Pill</label>
+            <input id="inpS1Pill" type="text" value="5 HIDDEN REASONS WHY FAVORITES LOSE" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-xs font-semibold text-white uppercase outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-zinc-400 mb-1">Main Slam Headline</label>
+          <input id="inpS1Headline" type="text" value="AAJ STRIKERS HAAR" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2.5 text-sm font-bold text-white uppercase outline-none" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Highlighted Accent Word</label>
+            <input id="inpS1Highlight" type="text" value="SAKTI HAI" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-xs font-bold text-orange-400 uppercase outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Sub-caption Context</label>
+            <input id="inpS1Sub" type="text" value="SAB BOLENGE JEETEGI — LEKIN DATA KUCH AUR KEHTA HAI" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-xs font-semibold text-white uppercase outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 3: SCENE 2 (BIG ROLLING COUNTER) -->
+      <div id="panel-scene2" class="editor-panel hidden bg-[#12141c] border border-zinc-800/80 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-zinc-800/80 pb-3">
+          <div>
+            <h2 class="text-sm font-bold text-white">Scene 3 — Big Rolling Counter</h2>
+            <p class="text-xs text-zinc-400">Animated count-up number inside a dark translucent HUD card</p>
+          </div>
+          <button type="button" data-jump="2" class="jump-scene-btn text-xs font-semibold px-2.5 py-1 rounded-lg bg-orange-500/15 text-orange-400 border border-orange-500/30 hover:bg-orange-500/25">
+            Preview Counter
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Target Number</label>
+            <input id="inpS2Number" type="number" value="433" min="1" max="99999" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Suffix / Symbol</label>
+            <input id="inpS2Suffix" type="text" value="" maxlength="5" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Ring Fill %</label>
+            <input id="inpS2RingPct" type="number" value="86" min="5" max="100" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Card Top Label</label>
+            <input id="inpS2TopLabel" type="text" value="THUNDER'S BIGGEST WEAPON" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-xs font-semibold text-white uppercase outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Metric Unit Title</label>
+            <input id="inpS2Unit" type="text" value="DAVID WARNER RUNS" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-xs font-semibold text-white uppercase outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-zinc-400 mb-1">Bottom Comparison Insight</label>
+          <input id="inpS2Sub" type="text" value="HAR 4 RUNS MEIN SE 1 SE ZYADA AKELE WARNER NE BANAYE" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-xs font-semibold text-white uppercase outline-none" />
+        </div>
+      </div>
+
+      <!-- PANEL 4: SCENE 3 (PLAYER VERSUS DUEL) -->
+      <div id="panel-scene3" class="editor-panel hidden bg-[#12141c] border border-zinc-800/80 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-zinc-800/80 pb-3">
+          <div>
+            <h2 class="text-sm font-bold text-white">Scene 4 — Player Spotlight / Versus Duel</h2>
+            <p class="text-xs text-zinc-400">Upload player cutouts or use crisp vector silhouette avatars</p>
+          </div>
+          <button type="button" data-jump="3" class="jump-scene-btn text-xs font-semibold px-2.5 py-1 rounded-lg bg-orange-500/15 text-orange-400 border border-orange-500/30 hover:bg-orange-500/25">
+            Preview Duel
+          </button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-zinc-400 mb-1">Duel Header Title</label>
+          <input id="inpS3Title" type="text" value="KEY MATCHUP: PACE VS EXPERIENCE" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-xs font-bold text-white uppercase outline-none" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-[#0c0e13] border border-zinc-800 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-orange-400 uppercase">Player 1 (Left)</span>
+              <label class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer transition">
+                <span>Upload Photo</span>
+                <input id="inpP1Img" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+            <input id="inpP1Name" type="text" value="BEN STOKES" placeholder="Player Name" class="w-full bg-[#141720] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white uppercase outline-none" />
+            <input id="inpP1Role" type="text" value="NO T20 IN 2+ YRS" placeholder="Team / Role" class="w-full bg-[#141720] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 uppercase outline-none" />
+            <input id="inpP1Stat" type="text" value="RUSTY OPENER" placeholder="Key Stat" class="w-full bg-[#141720] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs font-bold text-emerald-400 uppercase outline-none" />
+          </div>
+
+          <div class="bg-[#0c0e13] border border-zinc-800 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-cyan-400 uppercase">Player 2 (Right)</span>
+              <label class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer transition">
+                <span>Upload Photo</span>
+                <input id="inpP2Img" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+            <input id="inpP2Name" type="text" value="TRENT BOULT" placeholder="Player Name" class="w-full bg-[#141720] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white uppercase outline-none" />
+            <input id="inpP2Role" type="text" value="POWERPLAY LETHAL" placeholder="Team / Role" class="w-full bg-[#141720] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 uppercase outline-none" />
+            <input id="inpP2Stat" type="text" value="ECO 6.15" placeholder="Key Stat" class="w-full bg-[#141720] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs font-bold text-amber-400 uppercase outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 5: SCENE 4 (VERDICT & AUDIO) -->
+      <div id="panel-scene4" class="editor-panel hidden bg-[#12141c] border border-zinc-800/80 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-zinc-800/80 pb-3">
+          <div>
+            <h2 class="text-sm font-bold text-white">Scene 6 — Verdict, Voiceover & Broadcast SFX</h2>
+            <p class="text-xs text-zinc-400">Edit commentary script, AI voice persona & procedural stadium sound mix</p>
+          </div>
+          <button type="button" data-jump="5" class="jump-scene-btn text-xs font-semibold px-2.5 py-1 rounded-lg bg-orange-500/15 text-orange-400 border border-orange-500/30 hover:bg-orange-500/25">
+            Preview Verdict
+          </button>
+        </div>
+
+        <div class="space-y-2.5">
+          <label class="block text-xs font-medium text-zinc-400">3 Key Takeaway Cards</label>
+          <input id="inpS4Bullet1" type="text" value="EARLY SWING IN FIRST 4 OVERS WILL TEST RUSTY TOP ORDER" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-xs font-semibold text-white uppercase outline-none" />
+          <input id="inpS4Bullet2" type="text" value="TOSS & FINAL PLAYING 11 UPDATE AFTER 7:15 PM" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-xs font-semibold text-white uppercase outline-none" />
+          <input id="inpS4Bullet3" type="text" value="FINAL CALL: SYDNEY THUNDER TO DOMINATE POWERPLAY & WIN" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-xs font-semibold text-white uppercase outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-zinc-400 mb-1">Closing Call-To-Action Banner</label>
+          <input id="inpS4Cta" type="text" value="COMMENT: WARNER AAJ KITNE RUN BANAYENGE?" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl px-3 py-2 text-xs font-bold text-orange-400 uppercase outline-none" />
+        </div>
+
+        <div class="border-t border-zinc-800/80 pt-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-orange-400 uppercase tracking-wider">AI Hinglish / Sports Voiceover</h3>
+            <div class="flex items-center gap-2">
+              <select id="selTtsVoice" class="bg-[#0c0e13] border border-zinc-700 rounded-lg px-2 py-1 text-xs text-white outline-none">
+                <option value="Fenrir">Fenrir (Energetic Hype)</option>
+                <option value="Puck">Puck (Fast & Punchy)</option>
+                <option value="Kore">Kore (Sharp Analyst)</option>
+                <option value="Charon">Charon (Deep Broadcast)</option>
+              </select>
+              <button id="btnRegenTtsPanel" type="button" class="text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded-lg transition">
+                Synthesize Voice
+              </button>
+            </div>
+          </div>
+
+          <textarea id="inpVoiceScript" rows="4" class="w-full bg-[#0c0e13] border border-zinc-800 focus:border-orange-500 rounded-xl p-2.5 text-xs text-zinc-200 leading-relaxed outline-none">Aaj sab bolenge Strikers jeetegi, lekin ruko! Pichhle 10 matches mein Strikers ne sirf 4 jeete hain, aur unke 5 naye players pehla match ek saath khel rahe hain. Udhar Thunder ke paas Trent Boult aur Lockie Ferguson ki lethal pace hai, plus David Warner ne pichhle season 433 runs thoke the! Final pick Thunder—comment mein likho Warner aaj kitne run banayenge!</textarea>
+
+          <div class="flex items-center justify-between bg-[#0c0e13] border border-zinc-800 rounded-xl px-3 py-2">
+            <div class="flex items-center gap-2">
+              <input id="chkShowCaptions" type="checkbox" checked class="w-4 h-4 accent-orange-500 rounded cursor-pointer" />
+              <span class="text-xs font-semibold text-zinc-200">Show Live Subtitle Bar on Video</span>
+            </div>
+            <span id="lblVoiceStatus" class="text-[11px] font-medium text-zinc-400">Ready to synthesize</span>
+          </div>
+        </div>
+
+        <div class="border-t border-zinc-800/80 pt-4 space-y-3">
+          <h3 class="text-xs font-bold text-zinc-200 uppercase tracking-wider">Broadcast SFX & Background Audio</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <label class="bg-[#0c0e13] border border-zinc-800 rounded-xl p-2.5 flex items-center justify-between cursor-pointer">
+              <div>
+                <div class="text-xs font-semibold text-white">Whoosh & Impacts</div>
+                <div class="text-[10px] text-zinc-400">Sub-bass & card slams</div>
+              </div>
+              <input id="chkSynthSfx" type="checkbox" checked class="w-4 h-4 accent-orange-500 rounded" />
+            </label>
+
+            <label class="bg-[#0c0e13] border border-zinc-800 rounded-xl p-2.5 flex items-center justify-between cursor-pointer">
+              <div>
+                <div class="text-xs font-semibold text-white">Counter Ticks</div>
+                <div class="text-[10px] text-zinc-400">Digital roll + chime</div>
+              </div>
+              <input id="chkCounterTicks" type="checkbox" checked class="w-4 h-4 accent-orange-500 rounded" />
+            </label>
+
+            <label class="bg-[#0c0e13] border border-zinc-800 rounded-xl p-2.5 flex items-center justify-between cursor-pointer">
+              <div>
+                <div class="text-xs font-semibold text-white">Stadium Pulse Bed</div>
+                <div class="text-[10px] text-zinc-400">Rhythmic tension beat</div>
+              </div>
+              <input id="chkBgPulse" type="checkbox" checked class="w-4 h-4 accent-orange-500 rounded" />
+            </label>
+          </div>
+
+          <div class="bg-[#0c0e13] border border-zinc-800 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="truncate">
+              <div class="text-xs font-semibold text-white">Custom Audio Track (Optional Override)</div>
+              <div id="lblAudioFile" class="text-[11px] text-zinc-400 truncate">Using AI Voiceover + Studio SFX</div>
+            </div>
+            <label class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white cursor-pointer transition">
+              <span>Upload MP3/WAV</span>
+              <input id="inpAudioFile" type="file" accept="audio/*" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT / BOTTOM PANEL: Live 9:16 Stage & Export Controls -->
+    <section class="lg:col-span-5 xl:col-span-5 flex flex-col items-center order-1 lg:order-2 mb-6 lg:mb-0">
+      <div class="w-full max-w-[380px] lg:sticky lg:top-[72px] flex flex-col items-center gap-3">
+
+        <div class="relative w-full aspect-[9/16] max-h-[68vh] sm:max-h-[72vh] rounded-[24px] overflow-hidden bg-[#060d09] canvas-shadow flex items-center justify-center">
+          <canvas id="reelCanvas" width="1080" height="1920" class="w-full h-full object-contain block"></canvas>
+
+          <div id="exportOverlay" class="hidden absolute inset-0 bg-black/85 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-20">
+            <div class="w-12 h-12 rounded-full border-4 border-zinc-700 border-t-orange-500 animate-spin mb-4"></div>
+            <h3 class="text-base font-bold text-white mb-1">Rendering 1080×1920 Reel...</h3>
+            <p class="text-xs text-zinc-400 mb-4">Capturing frames & mixing audio in real time. Keep this tab active.</p>
+            <div class="w-full bg-zinc-800 rounded-full h-2.5 overflow-hidden mb-2">
+              <div id="exportProgressBar" class="bg-gradient-to-r from-orange-500 to-amber-400 h-full w-0 transition-all duration-100"></div>
+            </div>
+            <span id="exportProgressText" class="text-xs font-mono font-bold text-orange-400">0%</span>
+          </div>
+        </div>
+
+        <div class="w-full bg-[#12141c] border border-zinc-800/90 rounded-2xl p-3 space-y-2.5 shadow-xl">
+          <div class="flex items-center gap-2.5">
+            <button id="btnPlayPause" type="button" class="w-9 h-9 rounded-xl bg-orange-600 hover:bg-orange-500 text-white flex items-center justify-center shrink-0 shadow transition" title="Play / Pause">
+              <svg id="iconPlay" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="iconPause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+
+            <div class="flex-1 flex flex-col gap-1">
+              <input id="timelineScrubber" type="range" min="0" max="36" step="0.02" value="0" class="w-full" />
+              <div class="flex justify-between text-[10px] font-mono text-zinc-400">
+                <span id="lblCurrentTime">00:00.0</span>
+                <span id="lblEndTime">00:36.0</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-1.5 pt-1 border-t border-zinc-800/80">
+            <div class="flex items-center gap-1">
+              <button type="button" data-jump="0" class="scene-pill px-2 py-1 rounded-md text-[10px] font-bold bg-zinc-800 text-white">S1</button>
+              <button type="button" data-jump="1" class="scene-pill px-2 py-1 rounded-md text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:text-white">S2</button>
+              <button type="button" data-jump="2" class="scene-pill px-2 py-1 rounded-md text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:text-white">S3</button>
+              <button type="button" data-jump="3" class="scene-pill px-2 py-1 rounded-md text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:text-white">S4</button>
+              <button type="button" data-jump="4" class="scene-pill px-2 py-1 rounded-md text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:text-white">S5</button>
+              <button type="button" data-jump="5" class="scene-pill px-2 py-1 rounded-md text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:text-white">S6</button>
+            </div>
+
+            <button id="btnMainExport" type="button" class="text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-1.5 rounded-lg shadow-lg shadow-emerald-600/20 transition flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+              </svg>
+              <span>Render & Download</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="downloadBanner" class="hidden w-full bg-emerald-950/90 border border-emerald-500/40 rounded-xl p-3 flex items-center justify-between gap-3">
+          <div class="text-xs">
+            <div class="font-bold text-emerald-300">Video Rendered Successfully!</div>
+            <div id="downloadFormatNote" class="text-[11px] text-emerald-400/80">Ready to save or share on Telegram/Reels</div>
+          </div>
+          <a id="downloadLink" download="sports-reel.mp4" class="shrink-0 text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 px-3 py-1.5 rounded-lg transition cursor-pointer">
+            Save File
+          </a>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <audio id="bgAudioEl" crossorigin="anonymous" preload="auto"></audio>
+
+  <script>
+    (function () {
+      if (window.Telegram && window.Telegram.WebApp) {
+        try {
+          window.Telegram.WebApp.ready();
+          window.Telegram.WebApp.expand();
+        } catch (e) {
+          console.warn("Telegram WebApp SDK init skipped:", e);
+        }
+      }
+
+      const THEMES = {
+        emerald: {
+          bgDark: "#071B10",
+          bgMid: "#0E331E",
+          turfLight: "#144529",
+          pitchClay: "#C29B61",
+          accent: "#FF5A1F",
+          secondary: "#10B981",
+        },
+        midnight: {
+          bgDark: "#060D1A",
+          bgMid: "#0C1B36",
+          turfLight: "#12284F",
+          pitchClay: "#8E8A7E",
+          accent: "#00E5FF",
+          secondary: "#3B82F6",
+        },
+        crimson: {
+          bgDark: "#17060C",
+          bgMid: "#2B0D18",
+          turfLight: "#3D1322",
+          pitchClay: "#C9A675",
+          accent: "#FFB800",
+          secondary: "#F43F5E",
+        },
+      };
+
+      const defaultState = {
+        preset: "emerald",
+        bgDark: THEMES.emerald.bgDark,
+        bgMid: THEMES.emerald.bgMid,
+        turfLight: THEMES.emerald.turfLight,
+        pitchClay: THEMES.emerald.pitchClay,
+        accent: "#FF5A1F",
+        sceneDuration: 6.0,
+        handle: "@PROFESSOROFWHY",
+        matchTag: "BBL 16 • MATCH 3",
+        recordTag: "PICK RECORD 1/2",
+        tabs: ["HOOK", "FORM", "KEY STAT", "DUEL", "3 REASONS", "VERDICT"],
+        s1: {
+          kicker: "TACTICAL UPSET ALERT",
+          pill: "5 HIDDEN REASONS WHY FAVORITES LOSE",
+          headline: "AAJ STRIKERS HAAR",
+          highlight: "SAKTI HAI",
+          sub: "SAB BOLENGE JEETEGI — LEKIN DATA KUCH AUR KEHTA HAI",
+        },
+        sForm: {
+          title: "PICHHLA SEASON & FORM CHECK",
+          teamA: "ADELAIDE STRIKERS",
+          teamB: "SYDNEY THUNDER",
+          h2hScore: "4 - 6",
+          h2hLabel: "LAST 10 MATCHES WIN RECORD",
+          formStrip: ["W", "W", "W", "W", "L", "L", "L", "L", "L", "L"],
+          insight: "STRIKERS LOST 6 STRAIGHT IN THE SECOND HALF OF LAST SEASON",
+        },
+        s2: {
+          number: 433,
+          suffix: "",
+          ringPct: 86,
+          topLabel: "THUNDER'S BIGGEST WEAPON",
+          unit: "DAVID WARNER RUNS",
+          sub: "HAR 4 RUNS MEIN SE 1 SE ZYADA AKELE WARNER NE BANAYE",
+        },
+        s3: {
+          title: "KEY MATCHUP: PACE VS EXPERIENCE",
+          p1Name: "BEN STOKES",
+          p1Role: "NO T20 IN 2+ YRS",
+          p1Stat: "RUSTY OPENER",
+          p1Img: null,
+          p2Name: "TRENT BOULT",
+          p2Role: "POWERPLAY LETHAL",
+          p2Stat: "ECO 6.15",
+          p2Img: null,
+        },
+        sReasons: {
+          title: "3 CORE REASONS BEHIND THE CALL",
+          r1Title: "5 NEW FACES IN PLAYING XI",
+          r1Desc: "STOKES, RAUF, CHAPMAN & PERRY PLAYING FIRST MATCH TOGETHER",
+          r2Title: "DOUBLE EXPRESS PACE ATTACK",
+          r2Desc: "TRENT BOULT + LOCKIE FERGUSON HUNTING EARLY TOP-ORDER WICKETS",
+          r3Title: "WARNER DEPENDENCY TRAP",
+          r3Desc: "IF STRIKERS DON'T DISMISS WARNER IN POWERPLAY, GAME OVER",
+        },
+        s4: {
+          b1: "EARLY SWING IN FIRST 4 OVERS WILL TEST RUSTY TOP ORDER",
+          b2: "TOSS & FINAL PLAYING 11 UPDATE AFTER 7:15 PM",
+          b3: "FINAL CALL: SYDNEY THUNDER TO DOMINATE POWERPLAY & WIN",
+          cta: "COMMENT: WARNER AAJ KITNE RUN BANAYENGE?",
+        },
+        voiceScript:
+          "Aaj sab bolenge Strikers jeetegi, lekin ruko! Pichhle 10 matches mein Strikers ne sirf 4 jeete hain, aur unke 5 naye players pehla match ek saath khel rahe hain. Udhar Thunder ke paas Trent Boult aur Lockie Ferguson ki lethal pace hai, plus David Warner ne pichhle season 433 runs thoke the! Final pick Thunder—comment mein likho Warner aaj kitne run banayenge!",
+        ttsVoice: "Fenrir",
+        showCaptions: true,
+        synthSfx: true,
+        counterTicks: true,
+        bgPulse: true,
+        hasAudioFile: false,
+      };
+
+      let state = JSON.parse(JSON.stringify(defaultState));
+
+      const canvas = document.getElementById("reelCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = 1080;
+      const H = 1920;
+
+      let isPlaying = true;
+      let isExporting = false;
+      let currentTime = 0;
+      let lastTimestamp = null;
+      let lastSceneIndex = -1;
+      let lastTickStep = -1;
+      let lastBeatStep = -1;
+
+      let audioCtx = null;
+      let audioDestNode = null;
+      let bgAudioSourceNode = null;
+      const bgAudioEl = document.getElementById("bgAudioEl");
+
+      function ensureAudioContext() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+          audioDestNode = audioCtx.createMediaStreamDestination();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+      }
+
+      function bindAudioElToMixer() {
+        ensureAudioContext();
+        if (!bgAudioSourceNode) {
+          try {
+            bgAudioSourceNode = audioCtx.createMediaElementSource(bgAudioEl);
+            bgAudioSourceNode.connect(audioDestNode);
+            bgAudioSourceNode.connect(audioCtx.destination);
+          } catch (e) {}
+        }
+      }
+
+      function playTransitionSfx(sceneIdx) {
+        if (!state.synthSfx || (!isPlaying && !isExporting)) return;
+        try {
+          ensureAudioContext();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(135 + sceneIdx * 18, now);
+          osc.frequency.exponentialRampToValueAtTime(38, now + 0.22);
+          gain.gain.setValueAtTime(0.32, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          if (audioDestNode) gain.connect(audioDestNode);
+          osc.start(now);
+          osc.stop(now + 0.25);
+
+          const bufferSize = Math.floor(audioCtx.sampleRate * 0.24);
+          const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            output[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+          }
+          const whiteNoise = audioCtx.createBufferSource();
+          whiteNoise.buffer = noiseBuffer;
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(450, now);
+          filter.frequency.exponentialRampToValueAtTime(2400, now + 0.14);
+          filter.Q.value = 1.8;
+          const nGain = audioCtx.createGain();
+          nGain.gain.setValueAtTime(0.16, now);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+          whiteNoise.connect(filter);
+          filter.connect(nGain);
+          nGain.connect(audioCtx.destination);
+          if (audioDestNode) nGain.connect(audioDestNode);
+          whiteNoise.start(now);
+        } catch (err) {}
+      }
+
+      function playCounterTick(isFinalChime = false) {
+        if (!state.counterTicks || (!isPlaying && !isExporting)) return;
+        try {
+          ensureAudioContext();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          if (isFinalChime) {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(880, now);
+            osc.frequency.exponentialRampToValueAtTime(1320, now + 0.16);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            if (audioDestNode) gain.connect(audioDestNode);
+            osc.start(now);
+            osc.stop(now + 0.23);
+          } else {
+            osc.type = "square";
+            osc.frequency.setValueAtTime(1150, now);
+            osc.frequency.exponentialRampToValueAtTime(600, now + 0.025);
+            gain.gain.setValueAtTime(0.055, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            if (audioDestNode) gain.connect(audioDestNode);
+            osc.start(now);
+            osc.stop(now + 0.035);
+          }
+        } catch (err) {}
+      }
+
+      function playPulseBeat(step) {
+        if (!state.bgPulse || (!isPlaying && !isExporting)) return;
+        try {
+          ensureAudioContext();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const duckFactor = state.hasAudioFile && !bgAudioEl.paused ? 0.38 : 1.0;
+
+          if (step % 4 === 0) {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(92, now);
+            osc.frequency.exponentialRampToValueAtTime(36, now + 0.14);
+            gain.gain.setValueAtTime(0.16 * duckFactor, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          } else if (step % 2 === 1) {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(3200, now);
+            gain.gain.setValueAtTime(0.025 * duckFactor, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+          } else {
+            return;
+          }
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          if (audioDestNode) gain.connect(audioDestNode);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        } catch (err) {}
+      }
+
+      function pcmBase64ToWavUrl(base64Data, sampleRate = 24000) {
+        const binaryString = atob(base64Data);
+        const len = binaryString.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = binaryString.charCodeAt(i);
+        }
+        const wavHeader = new ArrayBuffer(44);
+        const view = new DataView(wavHeader);
+        const writeStr = (offset, str) => {
+          for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+        };
+        writeStr(0, "RIFF");
+        view.setUint32(4, 36 + bytes.byteLength, true);
+        writeStr(8, "WAVE");
+        writeStr(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, "data");
+        view.setUint32(40, bytes.byteLength, true);
+
+        const wavBlob = new Blob([wavHeader, bytes], { type: "audio/wav" });
+        return URL.createObjectURL(wavBlob);
+      }
+
+      async function fetchWithRetry(url, options, maxRetries = 4) {
+        let delay = 1000;
+        for (let attempt = 0; attempt < maxRetries; attempt++) {
+          const response = await fetch(url, options);
+          if (response.ok) return response;
+          if (response.status === 429 || response.status >= 500) {
+            await new Promise((r) => setTimeout(r, delay));
+            delay *= 2;
+            continue;
+          }
+          throw new Error(`API HTTP ${response.status}`);
+        }
+        throw new Error("Max retries reached");
+      }
+
+      async function synthesizeAiVoiceover() {
+        const script = (state.voiceScript || "").trim();
+        if (!script) return;
+
+        const btnTop = document.getElementById("btnGenerateVoice");
+        const lblTop = document.getElementById("lblGenVoiceBtn");
+        const lblStatus = document.getElementById("lblVoiceStatus");
+
+        btnTop.disabled = true;
+        lblTop.textContent = "Generating Voice...";
+        lblStatus.textContent = "Synthesizing energetic commentary...";
+
+        try {
+          const apiKey = "";
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+          const payload = {
+            contents: [
+              {
+                parts: [
+                  {
+                    text: `Speak like a high-energy, fast-paced Indian cricket analyst on Instagram Reels (punchy, dramatic pauses, confident tone): ${script}`,
+                  },
+                ],
+              },
+            ],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: {
+                    voiceName: state.ttsVoice || "Fenrir",
+                  },
+                },
+              },
+            },
+            model: "gemini-2.5-flash-preview-tts",
+          };
+
+          const res = await fetchWithRetry(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          const part = data?.candidates?.[0]?.content?.parts?.[0];
+          const audioData = part?.inlineData?.data;
+          const mimeType = part?.inlineData?.mimeType || "";
+
+          if (audioData) {
+            const rateMatch = mimeType.match(/rate=(\d+)/);
+            const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+            const wavUrl = pcmBase64ToWavUrl(audioData, sampleRate);
+
+            bgAudioEl.src = wavUrl;
+            state.hasAudioFile = true;
+            bindAudioElToMixer();
+
+            bgAudioEl.onloadedmetadata = () => {
+              if (bgAudioEl.duration && isFinite(bgAudioEl.duration)) {
+                const idealSceneDur = Math.max(4.5, Math.min(10.0, Math.ceil((bgAudioEl.duration / 6) * 2) / 2));
+                state.sceneDuration = idealSceneDur;
+                document.getElementById("inpSceneDuration").value = idealSceneDur;
+                document.getElementById("lblSceneSec").textContent = `${idealSceneDur.toFixed(1)}s`;
+                document.getElementById("lblTotalSec").textContent = `${(idealSceneDur * 6).toFixed(1)}s`;
+                syncTimelineUI();
+              }
+              currentTime = 0;
+              lastSceneIndex = -1;
+              setPlayState(true);
+            };
+
+            document.getElementById("lblAudioFile").textContent = `AI Voice (${state.ttsVoice}) Ready`;
+            lblStatus.textContent = "AI Voiceover synced!";
+          } else {
+            throw new Error("No audio payload returned");
+          }
+        } catch (err) {
+          lblStatus.textContent = "Voice synth unavailable—using SFX bed";
+        } finally {
+          btnTop.disabled = false;
+          lblTop.textContent = "Generate AI Voice";
+        }
+      }
+
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
+      }
+      function easeOutBack(t) {
+        const x = Math.max(0, Math.min(1, t));
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+      }
+
+      function roundRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function wrapTextLines(ctx, text, maxWidth) {
+        const words = text.trim().split(/\s+/);
+        const lines = [];
+        let current = "";
+        for (let word of words) {
+          const test = current ? current + " " + word : word;
+          if (ctx.measureText(test).width > maxWidth && current) {
+            lines.push(current);
+            current = word;
+          } else {
+            current = test;
+          }
+        }
+        if (current) lines.push(current);
+        return lines;
+      }
+
+      function drawStadiumBackground(t) {
+        const grad = ctx.createRadialGradient(W * 0.5, H * 0.45, 80, W * 0.5, H * 0.5, H * 0.75);
+        grad.addColorStop(0, state.turfLight);
+        grad.addColorStop(0.55, state.bgMid);
+        grad.addColorStop(1, state.bgDark);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        const panX = Math.sin(t * 0.45) * 38;
+        const panY = Math.cos(t * 0.35) * 28;
+        const tiltAngle = Math.sin(t * 0.25) * 0.045;
+
+        ctx.save();
+        ctx.translate(W / 2 + panX, H / 2 + panY);
+        ctx.rotate(tiltAngle);
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.025)";
+        const stripeWidth = 110;
+        for (let x = -W; x < W; x += stripeWidth * 2) {
+          ctx.fillRect(x, -H, stripeWidth, H * 2);
+        }
+
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 680, 960, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.setLineDash([22, 18]);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 410, 560, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        const pitchW = 116;
+        const pitchH = 380;
+        ctx.fillStyle = state.pitchClay;
+        ctx.globalAlpha = 0.28;
+        roundRect(ctx, -pitchW / 2, -pitchH / 2, pitchW, pitchH, 10);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-pitchW / 2 - 14, -pitchH / 2 + 34);
+        ctx.lineTo(pitchW / 2 + 14, -pitchH / 2 + 34);
+        ctx.moveTo(-pitchW / 2 - 14, pitchH / 2 - 34);
+        ctx.lineTo(pitchW / 2 + 14, pitchH / 2 - 34);
+        ctx.stroke();
+
+        const arcProgress = (t % 4) / 4;
+        ctx.save();
+        ctx.strokeStyle = state.accent;
+        ctx.lineWidth = 4;
+        ctx.globalAlpha = 0.45;
+        ctx.setLineDash([14, 14]);
+        ctx.lineDashOffset = -t * 90;
+        ctx.beginPath();
+        ctx.moveTo(0, pitchH / 2 - 40);
+        ctx.quadraticCurveTo(320, -40, 460, -420);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, pitchH / 2 - 40);
+        ctx.quadraticCurveTo(-290, 20, -430, -340);
+        ctx.stroke();
+        ctx.restore();
+
+        const bx = (1 - arcProgress) * (1 - arcProgress) * 0 + 2 * (1 - arcProgress) * arcProgress * 320 + arcProgress * arcProgress * 460;
+        const by = (1 - arcProgress) * (1 - arcProgress) * (pitchH / 2 - 40) + 2 * (1 - arcProgress) * arcProgress * -40 + arcProgress * arcProgress * -420;
+        ctx.fillStyle = state.accent;
+        ctx.beginPath();
+        ctx.arc(bx, by, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawTopHud() {
+        const barY = 72;
+        const barH = 68;
+        const marginX = 54;
+
+        ctx.save();
+        ctx.fillStyle = "rgba(10, 12, 17, 0.85)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.lineWidth = 2;
+        roundRect(ctx, marginX, barY, W - marginX * 2, barH, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "800 22px Inter, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(state.handle.toUpperCase(), marginX + 26, barY + barH / 2 + 1);
+
+        const pillW = 280;
+        ctx.fillStyle = state.accent;
+        roundRect(ctx, W / 2 - pillW / 2, barY + 12, pillW, barH - 24, 10);
+        ctx.fill();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "800 20px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(state.matchTag.toUpperCase(), W / 2, barY + barH / 2 + 1);
+
+        ctx.fillStyle = "#E4E4E7";
+        ctx.font = "700 20px Inter, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(state.recordTag.toUpperCase(), W - marginX - 26, barY + barH / 2 + 1);
+        ctx.restore();
+      }
+
+      function drawScene1(localT) {
+        const enter = easeOutCubic(localT / 0.45);
+        const cardW = 940;
+        const cardH = 1040;
+        const cardX = (W - cardW) / 2;
+        const cardY = 390 + (1 - enter) * 70;
+
+        ctx.save();
+        ctx.globalAlpha = enter;
+        ctx.fillStyle = "rgba(10, 12, 17, 0.80)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.lineWidth = 3;
+        roundRect(ctx, cardX, cardY, cardW, cardH, 34);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = state.accent;
+        ctx.font = "800 30px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(state.s1.kicker.toUpperCase(), W / 2, cardY + 115);
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "112px Anton, sans-serif";
+        const hLines = wrapTextLines(ctx, state.s1.headline.toUpperCase(), cardW - 100);
+        let hlY = cardY + 280;
+        hLines.slice(0, 2).forEach((ln) => {
+          ctx.fillText(ln, W / 2, hlY);
+          hlY += 126;
+        });
+
+        const hlProg = easeOutBack((localT - 0.18) / 0.35);
+        if (hlProg > 0) {
+          ctx.save();
+          ctx.translate(W / 2, hlY + 35);
+          ctx.scale(hlProg, hlProg);
+          ctx.font = "116px Anton, sans-serif";
+          const boxW = Math.min(cardW - 120, ctx.measureText(state.s1.highlight.toUpperCase()).width + 80);
+          ctx.fillStyle = state.accent;
+          roundRect(ctx, -boxW / 2, -72, boxW, 144, 24);
+          ctx.fill();
+          ctx.fillStyle = "#FFFFFF";
+          ctx.textBaseline = "middle";
+          ctx.fillText(state.s1.highlight.toUpperCase(), 0, 6);
+          ctx.restore();
+        }
+
+        ctx.fillStyle = "#E4E4E7";
+        ctx.font = "700 30px Inter, sans-serif";
+        ctx.textAlign = "center";
+        const subLines = wrapTextLines(ctx, state.s1.sub.toUpperCase(), cardW - 140);
+        subLines.slice(0, 2).forEach((ln, i) => {
+          ctx.fillText(ln, W / 2, cardY + 755 + i * 44);
+        });
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+        ctx.strokeStyle = state.accent;
+        ctx.lineWidth = 2;
+        roundRect(ctx, cardX + 70, cardY + 875, cardW - 140, 86, 20);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "800 26px Inter, sans-serif";
+        ctx.fillText(state.s1.pill.toUpperCase(), W / 2, cardY + 920);
+        ctx.restore();
+      }
+
+      function drawBottomHud(activeScene, totalProgress) {
+        const barY = H - 155;
+        const barH = 74;
+        const marginX = 54;
+        const totalW = W - marginX * 2;
+        const gap = 10;
+        const tabW = (totalW - gap * 5) / 6;
+
+        for (let i = 0; i < 6; i++) {
+          const x = marginX + i * (tabW + gap);
+          const isActive = i === activeScene;
+
+          ctx.fillStyle = isActive ? state.accent : "rgba(12, 15, 20, 0.82)";
+          ctx.strokeStyle = isActive ? "rgba(255,255,255,0.45)" : "rgba(255, 255, 255, 0.12)";
+          ctx.lineWidth = 2;
+          roundRect(ctx, x, barY, tabW, barH, 14);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = isActive ? "#FFFFFF" : "rgba(255, 255, 255, 0.65)";
+          ctx.font = "800 18px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText((state.tabs[i] || `S${i + 1}`).toUpperCase(), x + tabW / 2, barY + barH / 2 + 1);
+        }
+
+        const progY = H - 52;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+        roundRect(ctx, marginX, progY, totalW, 10, 5);
+        ctx.fill();
+
+        ctx.fillStyle = state.accent;
+        roundRect(ctx, marginX, progY, Math.max(10, totalW * totalProgress), 10, 5);
+        ctx.fill();
+      }
+
+      function drawSceneForm(localT) {
+        const enter = easeOutCubic(localT / 0.45);
+        const cardW = 940;
+        const cardH = 1040;
+        const cardX = (W - cardW) / 2;
+        const cardY = 390 + (1 - enter) * 70;
+
+        ctx.save();
+        ctx.globalAlpha = enter;
+        ctx.fillStyle = "rgba(10, 12, 17, 0.80)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.lineWidth = 3;
+        roundRect(ctx, cardX, cardY, cardW, cardH, 34);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = state.accent;
+        ctx.font = "800 30px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(state.sForm.title.toUpperCase(), W / 2, cardY + 95);
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+        roundRect(ctx, cardX + 54, cardY + 145, cardW - 108, 340, 24);
+        ctx.fill();
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "135px Anton, sans-serif";
+        ctx.fillText(state.sForm.h2hScore.toUpperCase(), W / 2, cardY + 325);
+
+        ctx.fillStyle = "#A1A1AA";
+        ctx.font = "700 26px Inter, sans-serif";
+        ctx.fillText(state.sForm.h2hLabel.toUpperCase(), W / 2, cardY + 415);
+
+        ctx.fillStyle = state.accent;
+        ctx.font = "800 24px Inter, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(state.sForm.teamA.toUpperCase(), cardX + 84, cardY + 462);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#38BDF8";
+        ctx.fillText(state.sForm.teamB.toUpperCase(), cardX + cardW - 84, cardY + 462);
+
+        const strip = state.sForm.formStrip || ["W", "W", "W", "W", "L", "L", "L", "L", "L", "L"];
+        const tileGap = 12;
+        const tileAreaW = cardW - 108;
+        const tileW = (tileAreaW - tileGap * (strip.length - 1)) / strip.length;
+        const tileY = cardY + 545;
+
+        strip.forEach((res, idx) => {
+          const pop = easeOutBack((localT - (0.2 + idx * 0.06)) / 0.25);
+          if (pop <= 0) return;
+          const tx = cardX + 54 + idx * (tileW + tileGap);
+          const isWin = res.toUpperCase() === "W";
+
+          ctx.save();
+          ctx.translate(tx + tileW / 2, tileY + 55);
+          ctx.scale(pop, pop);
+
+          ctx.fillStyle = isWin ? "#16A34A" : state.accent;
+          roundRect(ctx, -tileW / 2, -55, tileW, 110, 14);
+          ctx.fill();
+
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = "46px Anton, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(res.toUpperCase(), 0, 4);
+          ctx.restore();
+        });
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+        roundRect(ctx, cardX + 54, cardY + 725, cardW - 108, 220, 22);
+        ctx.fill();
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "700 32px Inter, sans-serif";
+        ctx.textAlign = "center";
+        const insightLines = wrapTextLines(ctx, state.sForm.insight.toUpperCase(), cardW - 180);
+        insightLines.slice(0, 3).forEach((line, lIdx) => {
+          ctx.fillText(line, W / 2, cardY + 795 + lIdx * 46);
+        });
+
+        ctx.restore();
+      }
+
+      function drawSceneReasons(localT) {
+        const enter = easeOutCubic(localT / 0.45);
+        const cardW = 940;
+        const cardH = 1040;
+        const cardX = (W - cardW) / 2;
+        const cardY = 390 + (1 - enter) * 70;
+
+        ctx.save();
+        ctx.globalAlpha = enter;
+        ctx.fillStyle = "rgba(10, 12, 17, 0.80)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.lineWidth = 3;
+        roundRect(ctx, cardX, cardY, cardW, cardH, 34);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "62px Anton, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(state.sReasons.title.toUpperCase(), W / 2, cardY + 110);
+
+        const items = [
+          { num: "01", title: state.sReasons.r1Title, desc: state.sReasons.r1Desc },
+          { num: "02", title: state.sReasons.r2Title, desc: state.sReasons.r2Desc },
+          { num: "03", title: state.sReasons.r3Title, desc: state.sReasons.r3Desc },
+        ];
+
+        let rowY = cardY + 170;
+        items.forEach((item, idx) => {
+          const slide = easeOutCubic((localT - (0.15 + idx * 0.25)) / 0.35);
+          if (slide <= 0) return;
+
+          ctx.save();
+          ctx.globalAlpha = slide;
+          ctx.translate((1 - slide) * 45, 0);
+
+          const boxH = 250;
+          ctx.fillStyle = "rgba(22, 26, 36, 0.92)";
+          ctx.strokeStyle = idx === 0 ? state.accent : "rgba(255,255,255,0.12)";
+          ctx.lineWidth = 3;
+          roundRect(ctx, cardX + 50, rowY, cardW - 100, boxH, 24);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = state.accent;
+          roundRect(ctx, cardX + 78, rowY + 34, 86, 86, 18);
+          ctx.fill();
+
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = "48px Anton, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(item.num, cardX + 121, rowY + 79);
+
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = "44px Anton, sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText((item.title || "").toUpperCase(), cardX + 190, rowY + 68);
+
+          ctx.fillStyle = "#D4D4D8";
+          ctx.font = "600 26px Inter, sans-serif";
+          const dLines = wrapTextLines(ctx, (item.desc || "").toUpperCase(), cardW - 270);
+          dLines.slice(0, 2).forEach((ln, li) => {
+            ctx.fillText(ln, cardX + 190, rowY + 128 + li * 38);
+          });
+
+          ctx.restore();
+          rowY += 275;
+        });
+
+        ctx.restore();
+      }
+
+      function drawScene2(localT, dur) {
+        const enter = easeOutCubic(localT / 0.45);
+        const cardW = 940;
+        const cardH = 1040;
+        const cardX = (W - cardW) / 2;
+        const cardY = 390 + (1 - enter) * 70;
+
+        ctx.save();
+        ctx.globalAlpha = enter;
+        ctx.fillStyle = "rgba(10, 12, 17, 0.80)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.lineWidth = 3;
+        roundRect(ctx, cardX, cardY, cardW, cardH, 34);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = state.accent;
+        ctx.font = "800 32px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(state.s2.topLabel.toUpperCase(), W / 2, cardY + 100);
+
+        const ringCX = W / 2;
+        const ringCY = cardY + 465;
+        const radius = 255;
+        const countProg = easeOutCubic(Math.min(1, localT / (dur * 0.58)));
+        const targetFill = Math.max(0.05, Math.min(1, state.s2.ringPct / 100));
+
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+        ctx.lineWidth = 26;
+        ctx.beginPath();
+        ctx.arc(ringCX, ringCY, radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = state.accent;
+        ctx.lineWidth = 26;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(ringCX, ringCY, radius, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * targetFill * countProg);
+        ctx.stroke();
+
+        const currentVal = Math.round(state.s2.number * countProg);
+        const displayStr = `${currentVal}${state.s2.suffix || ""}`;
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "185px Anton, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(displayStr, ringCX, ringCY + 10);
+
+        ctx.fillStyle = state.accent;
+        ctx.font = "54px Anton, sans-serif";
+        ctx.fillText(state.s2.unit.toUpperCase(), W / 2, cardY + 805);
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+        roundRect(ctx, cardX + 55, cardY + 875, cardW - 110, 95, 20);
+        ctx.fill();
+
+        ctx.fillStyle = "#E4E4E7";
+        ctx.font = "700 26px Inter, sans-serif";
+        ctx.fillText(state.s2.sub.toUpperCase(), W / 2, cardY + 924);
+        ctx.restore();
+      }
+
+      function drawVectorAthlete(ctx, cx, cy, radius, jerseyColor) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.clip();
+
+        const bg = ctx.createLinearGradient(cx, cy - radius, cx, cy + radius);
+        bg.addColorStop(0, "rgba(255,255,255,0.12)");
+        bg.addColorStop(1, "rgba(0,0,0,0.55)");
+        ctx.fillStyle = bg;
+        ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+
+        ctx.fillStyle = jerseyColor;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + radius * 0.88, radius * 0.72, radius * 0.52, 0, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#E4E4E7";
+        ctx.beginPath();
+        ctx.arc(cx, cy - radius * 0.08, radius * 0.30, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = jerseyColor;
+        ctx.beginPath();
+        ctx.arc(cx, cy - radius * 0.16, radius * 0.31, Math.PI, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawScene3(localT) {
+        const enter = easeOutCubic(localT / 0.45);
+        const cardW = 940;
+        const cardH = 1040;
+        const cardX = (W - cardW) / 2;
+        const cardY = 390 + (1 - enter) * 70;
+
+        ctx.save();
+        ctx.globalAlpha = enter;
+        ctx.fillStyle = "rgba(10, 12, 17, 0.78)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.lineWidth = 3;
+        roundRect(ctx, cardX, cardY, cardW, cardH, 34);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "64px Anton, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(state.s3.title.toUpperCase(), W / 2, cardY + 115);
+
+        const subW = 405;
+        const subH = 740;
+        const leftX = cardX + 48;
+        const rightX = cardX + cardW - 48 - subW;
+        const subY = cardY + 190;
+
+        const p1Slide = easeOutBack((localT - 0.12) / 0.4);
+        const p2Slide = easeOutBack((localT - 0.25) / 0.4);
+
+        function drawPlayerCard(x, slideProg, name, role, stat, imgObj, accentCol) {
+          if (slideProg <= 0) return;
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, slideProg);
+          ctx.translate(0, (1 - slideProg) * 50);
+
+          ctx.fillStyle = "rgba(22, 26, 36, 0.9)";
+          ctx.strokeStyle = accentCol;
+          ctx.lineWidth = 3;
+          roundRect(ctx, x, subY, subW, subH, 26);
+          ctx.fill();
+          ctx.stroke();
+
+          const avCX = x + subW / 2;
+          const avCY = subY + 215;
+          const avR = 135;
+
+          if (imgObj && imgObj.complete && imgObj.naturalWidth > 0) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(avCX, avCY, avR, 0, Math.PI * 2);
+            ctx.clip();
+            const aspect = imgObj.naturalWidth / imgObj.naturalHeight;
+            let drawW = avR * 2;
+            let drawH = avR * 2;
+            if (aspect > 1) drawW = drawH * aspect;
+            else drawH = drawW / aspect;
+            ctx.drawImage(imgObj, avCX - drawW / 2, avCY - drawH / 2, drawW, drawH);
+            ctx.restore();
+          } else {
+            drawVectorAthlete(ctx, avCX, avCY, avR, accentCol);
+          }
+
+          ctx.strokeStyle = accentCol;
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.arc(avCX, avCY, avR, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = "54px Anton, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(name.toUpperCase(), avCX, subY + 435);
+
+          ctx.fillStyle = "#A1A1AA";
+          ctx.font = "700 26px Inter, sans-serif";
+          ctx.fillText(role.toUpperCase(), avCX, subY + 485);
+
+          ctx.fillStyle = accentCol;
+          roundRect(ctx, x + 36, subY + 545, subW - 72, 110, 18);
+          ctx.fill();
+
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = "56px Anton, sans-serif";
+          ctx.fillText(stat.toUpperCase(), avCX, subY + 618);
+          ctx.restore();
+        }
+
+        drawPlayerCard(leftX, p1Slide, state.s3.p1Name, state.s3.p1Role, state.s3.p1Stat, state.s3.p1Img, state.accent);
+        drawPlayerCard(rightX, p2Slide, state.s3.p2Name, state.s3.p2Role, state.s3.p2Stat, state.s3.p2Img, "#00E5FF");
+
+        const vsProg = easeOutBack((localT - 0.35) / 0.35);
+        if (vsProg > 0) {
+          ctx.save();
+          ctx.translate(W / 2, subY + subH / 2);
+          ctx.scale(vsProg, vsProg);
+          ctx.fillStyle = "#090B10";
+          ctx.strokeStyle = "#FFFFFF";
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(0, 0, 56, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = "52px Anton, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("VS", 0, 4);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function drawScene4(localT) {
+        const enter = easeOutCubic(localT / 0.45);
+        const cardW = 940;
+        const cardH = 1040;
+        const cardX = (W - cardW) / 2;
+        const cardY = 390 + (1 - enter) * 70;
+
+        ctx.save();
+        ctx.globalAlpha = enter;
+        ctx.fillStyle = "rgba(10, 12, 17, 0.80)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.lineWidth = 3;
+        roundRect(ctx, cardX, cardY, cardW, cardH, 34);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = state.accent;
+        ctx.font = "800 30px Inter, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("FINAL MATCH INTEL", cardX + 56, cardY + 95);
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "74px Anton, sans-serif";
+        ctx.fillText("THE BOTTOM LINE", cardX + 56, cardY + 175);
+
+        const bullets = [state.s4.b1, state.s4.b2, state.s4.b3];
+        let bY = cardY + 235;
+
+        bullets.forEach((text, idx) => {
+          const delay = 0.18 + idx * 0.22;
+          const bProg = easeOutCubic((localT - delay) / 0.35);
+          if (bProg <= 0) return;
+
+          ctx.save();
+          ctx.globalAlpha = bProg;
+          ctx.translate((1 - bProg) * 50, 0);
+
+          const itemH = 175;
+          const isFinal = idx === 2;
+          ctx.fillStyle = isFinal ? "rgba(255, 255, 255, 0.12)" : "rgba(255, 255, 255, 0.05)";
+          ctx.strokeStyle = isFinal ? state.accent : "rgba(255, 255, 255, 0.1)";
+          ctx.lineWidth = isFinal ? 3 : 2;
+          roundRect(ctx, cardX + 56, bY, cardW - 112, itemH, 22);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = state.accent;
+          roundRect(ctx, cardX + 84, bY + 48, 78, 78, 18);
+          ctx.fill();
+
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = "44px Anton, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(`0${idx + 1}`, cardX + 123, bY + 89);
+
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = "700 30px Inter, sans-serif";
+          ctx.textAlign = "left";
+          const lines = wrapTextLines(ctx, text.toUpperCase(), cardW - 280);
+          if (lines.length === 1) {
+            ctx.fillText(lines[0], cardX + 190, bY + itemH / 2);
+          } else {
+            ctx.fillText(lines[0], cardX + 190, bY + itemH / 2 - 20);
+            ctx.fillText(lines[1], cardX + 190, bY + itemH / 2 + 22);
+          }
+
+          ctx.restore();
+          bY += 200;
+        });
+
+        const ctaProg = easeOutBack((localT - 0.85) / 0.35);
+        if (ctaProg > 0) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, ctaProg);
+          const ctaY = cardY + cardH - 145;
+          ctx.fillStyle = state.accent;
+          roundRect(ctx, cardX + 56, ctaY, cardW - 112, 92, 20);
+          ctx.fill();
+
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = "44px Anton, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(state.s4.cta.toUpperCase(), W / 2, ctaY + 48);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function renderFrame(timeSec) {
+        const dur = state.sceneDuration;
+        const totalDuration = dur * 6;
+        const clampedT = Math.max(0, Math.min(totalDuration - 0.001, timeSec));
+        const activeScene = Math.floor(clampedT / dur);
+        const localT = clampedT - activeScene * dur;
+
+        if (activeScene !== lastSceneIndex) {
+          lastSceneIndex = activeScene;
+          lastTickStep = -1;
+          playTransitionSfx(activeScene);
+          updateScenePillsUI(activeScene);
+        }
+
+        const beatStep = Math.floor(clampedT / 0.24);
+        if (beatStep !== lastBeatStep) {
+          lastBeatStep = beatStep;
+          playPulseBeat(beatStep);
+        }
+
+        if (activeScene === 2) {
+          const rollDuration = dur * 0.58;
+          if (localT <= rollDuration) {
+            const tickStep = Math.floor(localT / 0.085);
+            if (tickStep !== lastTickStep) {
+              lastTickStep = tickStep;
+              playCounterTick(false);
+            }
+          } else if (lastTickStep !== 999) {
+            lastTickStep = 999;
+            playCounterTick(true);
+          }
+        }
+
+        ctx.clearRect(0, 0, W, H);
+        drawStadiumBackground(clampedT);
+        drawTopHud();
+
+        if (activeScene === 0) drawScene1(localT);
+        else if (activeScene === 1) drawSceneForm(localT);
+        else if (activeScene === 2) drawScene2(localT, dur);
+        else if (activeScene === 3) drawScene3(localT);
+        else if (activeScene === 4) drawSceneReasons(localT);
+        else drawScene4(localT);
+
+        if (state.showCaptions && state.voiceScript && state.voiceScript.trim()) {
+          const words = state.voiceScript.trim().split(/\s+/);
+          const chunkSize = 5;
+          const totalChunks = Math.ceil(words.length / chunkSize);
+          const chunkIdx = Math.min(totalChunks - 1, Math.floor((clampedT / totalDuration) * totalChunks));
+          const captionLine = words.slice(chunkIdx * chunkSize, (chunkIdx + 1) * chunkSize).join(" ").toUpperCase();
+
+          ctx.save();
+          ctx.font = "800 32px Inter, sans-serif";
+          const capW = Math.min(W - 120, ctx.measureText(captionLine).width + 56);
+          const capY = H - 245;
+
+          ctx.fillStyle = "rgba(0, 0, 0, 0.84)";
+          ctx.strokeStyle = state.accent;
+          ctx.lineWidth = 2.5;
+          roundRect(ctx, W / 2 - capW / 2, capY, capW, 64, 16);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#FFFFFF";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(captionLine, W / 2, capY + 33);
+          ctx.restore();
+        }
+
+        drawBottomHud(activeScene, clampedT / totalDuration);
+      }
+
+      function animationTick(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const dt = (timestamp - lastTimestamp) / 1000;
+        lastTimestamp = timestamp;
+
+        const totalDuration = state.sceneDuration * 6;
+        if (isPlaying && !isExporting) {
+          currentTime += dt;
+          if (currentTime >= totalDuration) {
+            currentTime = 0;
+            if (state.hasAudioFile && !bgAudioEl.paused) {
+              bgAudioEl.currentTime = 0;
+            }
+          }
+          syncTimelineUI();
+        }
+
+        if (!isExporting) {
+          renderFrame(currentTime);
+        }
+        requestAnimationFrame(animationTick);
+      }
+
+      const scrubber = document.getElementById("timelineScrubber");
+      const lblCurrentTime = document.getElementById("lblCurrentTime");
+      const lblEndTime = document.getElementById("lblEndTime");
+
+      function formatTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        const tenths = Math.floor((sec % 1) * 10);
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${tenths}`;
+      }
+
+      function syncTimelineUI() {
+        const total = state.sceneDuration * 6;
+        scrubber.max = total;
+        scrubber.value = currentTime;
+        lblCurrentTime.textContent = formatTime(currentTime);
+        lblEndTime.textContent = formatTime(total);
+      }
+
+      function updateScenePillsUI(activeIdx) {
+        document.querySelectorAll(".scene-pill").forEach((btn, idx) => {
+          btn.className = idx === activeIdx
+            ? "scene-pill px-2 py-1 rounded-md text-[10px] font-bold bg-orange-600 text-white shadow"
+            : "scene-pill px-2 py-1 rounded-md text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:text-white";
+        });
+      }
+
+      function setPlayState(play) {
+        isPlaying = play;
+        document.getElementById("iconPlay").classList.toggle("hidden", play);
+        document.getElementById("iconPause").classList.toggle("hidden", !play);
+        if (state.hasAudioFile) {
+          if (play) {
+            bgAudioEl.currentTime = currentTime % (bgAudioEl.duration || 999);
+            bgAudioEl.play().catch(() => {});
+          } else {
+            bgAudioEl.pause();
+          }
+        }
+      }
+
+      async function exportVideo() {
+        if (isExporting) return;
+        isExporting = true;
+        setPlayState(false);
+
+        const overlay = document.getElementById("exportOverlay");
+        const progBar = document.getElementById("exportProgressBar");
+        const progText = document.getElementById("exportProgressText");
+        const downloadBanner = document.getElementById("downloadBanner");
+        const downloadLink = document.getElementById("downloadLink");
+        const downloadFormatNote = document.getElementById("downloadFormatNote");
+
+        overlay.classList.remove("hidden");
+        downloadBanner.classList.add("hidden");
+        progBar.style.width = "0%";
+        progText.textContent = "0%";
+
+        try {
+          ensureAudioContext();
+          if (state.hasAudioFile) bindAudioElToMixer();
+
+          const canvasStream = canvas.captureStream(30);
+          const combinedTracks = [...canvasStream.getVideoTracks()];
+          if (audioDestNode && audioDestNode.stream.getAudioTracks().length > 0) {
+            combinedTracks.push(...audioDestNode.stream.getAudioTracks());
+          }
+          const combinedStream = new MediaStream(combinedTracks);
+
+          const mimeCandidates = [
+            "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+            "video/mp4",
+            "video/webm;codecs=vp9,opus",
+            "video/webm;codecs=vp8,opus",
+            "video/webm",
+          ];
+          let selectedMime = "";
+          for (const m of mimeCandidates) {
+            if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) {
+              selectedMime = m;
+              break;
+            }
+          }
+
+          const recorder = selectedMime
+            ? new MediaRecorder(combinedStream, { mimeType: selectedMime, videoBitsPerSecond: 6000000 })
+            : new MediaRecorder(combinedStream);
+
+          const chunks = [];
+          recorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) chunks.push(e.data);
+          };
+
+          const totalDuration = state.sceneDuration * 6;
+          lastSceneIndex = -1;
+
+          recorder.onstop = () => {
+            const isMp4 = (recorder.mimeType || selectedMime).includes("mp4");
+            const ext = isMp4 ? "mp4" : "webm";
+            const blob = new Blob(chunks, { type: recorder.mimeType || `video/${ext}` });
+            const url = URL.createObjectURL(blob);
+
+            downloadLink.href = url;
+            downloadLink.download = `${state.matchTag.replace(/[^a-zA-Z0-9]/g, "_")}_reel.${ext}`;
+            downloadFormatNote.textContent = `Format: .${ext.toUpperCase()} • 1080×1920 • ${(blob.size / (1024 * 1024)).toFixed(1)} MB`;
+
+            overlay.classList.add("hidden");
+            downloadBanner.classList.remove("hidden");
+            isExporting = false;
+            currentTime = 0;
+            syncTimelineUI();
+            renderFrame(0);
+          };
+
+          if (state.hasAudioFile) {
+            bgAudioEl.currentTime = 0;
+            await bgAudioEl.play().catch(() => {});
+          }
+
+          recorder.start(100);
+          const startPerf = performance.now();
+
+          function exportLoop(now) {
+            const elapsed = (now - startPerf) / 1000;
+            if (elapsed >= totalDuration) {
+              renderFrame(totalDuration - 0.01);
+              progBar.style.width = "100%";
+              progText.textContent = "100%";
+              if (state.hasAudioFile) bgAudioEl.pause();
+              recorder.stop();
+              return;
+            }
+            currentTime = elapsed;
+            renderFrame(elapsed);
+            syncTimelineUI();
+            const pct = Math.min(99, Math.round((elapsed / totalDuration) * 100));
+            progBar.style.width = `${pct}%`;
+            progText.textContent = `${pct}%`;
+            requestAnimationFrame(exportLoop);
+          }
+
+          requestAnimationFrame(exportLoop);
+        } catch (err) {
+          console.error("Export failed:", err);
+          overlay.classList.add("hidden");
+          isExporting = false;
+        }
+      }
+
+      function syncStateToFormInputs() {
+        document.getElementById("inpHandle").value = state.handle;
+        document.getElementById("inpMatchTag").value = state.matchTag;
+        document.getElementById("inpRecordTag").value = state.recordTag;
+        document.getElementById("inpAccentColor").value = state.accent;
+        document.getElementById("lblAccentHex").textContent = state.accent.toUpperCase();
+        document.getElementById("inpSceneDuration").value = state.sceneDuration;
+        document.getElementById("lblSceneSec").textContent = `${state.sceneDuration.toFixed(1)}s`;
+        document.getElementById("lblTotalSec").textContent = `${(state.sceneDuration * 6).toFixed(1)}s`;
+        [0, 1, 2, 3, 4, 5].forEach((i) => {
+          const el = document.getElementById(`inpTab${i}`);
+          if (el) el.value = state.tabs[i] || `TAB ${i + 1}`;
+        });
+        document.getElementById("inpS1Kicker").value = state.s1.kicker;
+        document.getElementById("inpS1Pill").value = state.s1.pill;
+        document.getElementById("inpS1Headline").value = state.s1.headline;
+        document.getElementById("inpS1Highlight").value = state.s1.highlight;
+        document.getElementById("inpS1Sub").value = state.s1.sub;
+        document.getElementById("inpS2Number").value = state.s2.number;
+        document.getElementById("inpS2Suffix").value = state.s2.suffix;
+        document.getElementById("inpS2RingPct").value = state.s2.ringPct;
+        document.getElementById("inpS2TopLabel").value = state.s2.topLabel;
+        document.getElementById("inpS2Unit").value = state.s2.unit;
+        document.getElementById("inpS2Sub").value = state.s2.sub;
+        document.getElementById("inpS3Title").value = state.s3.title;
+        document.getElementById("inpP1Name").value = state.s3.p1Name;
+        document.getElementById("inpP1Role").value = state.s3.p1Role;
+        document.getElementById("inpP1Stat").value = state.s3.p1Stat;
+        document.getElementById("inpP2Name").value = state.s3.p2Name;
+        document.getElementById("inpP2Role").value = state.s3.p2Role;
+        document.getElementById("inpP2Stat").value = state.s3.p2Stat;
+        document.getElementById("inpS4Bullet1").value = state.s4.b1;
+        document.getElementById("inpS4Bullet2").value = state.s4.b2;
+        document.getElementById("inpS4Bullet3").value = state.s4.b3;
+        document.getElementById("inpS4Cta").value = state.s4.cta;
+        document.getElementById("inpVoiceScript").value = state.voiceScript;
+      }
+
+      function appendChatBubble(role, text) {
+        const feed = document.getElementById("aiChatFeed");
+        const row = document.createElement("div");
+        if (role === "user") {
+          row.className = "flex items-start justify-end gap-2";
+          row.innerHTML = `<div class="bg-orange-600 text-white rounded-xl rounded-tr-none p-2.5 max-w-[85%] leading-relaxed font-medium">${text}</div>`;
+        } else {
+          row.className = "flex items-start gap-2.5";
+          row.innerHTML = `
+            <div class="w-6 h-6 rounded-md bg-orange-600 flex items-center justify-center text-[11px] font-bold text-white shrink-0 mt-0.5">AI</div>
+            <div class="bg-[#151822] border border-zinc-800 rounded-xl rounded-tl-none p-2.5 text-zinc-200 max-w-[88%] leading-relaxed">${text}</div>
+          `;
+        }
+        feed.appendChild(row);
+        feed.scrollTop = feed.scrollHeight;
+      }
+
+      function applyAiPatch(patch) {
+        if (!patch || typeof patch !== "object") return;
+        if (patch.preset && THEMES[patch.preset]) {
+          const t = THEMES[patch.preset];
+          state.preset = patch.preset;
+          state.bgDark = t.bgDark;
+          state.bgMid = t.bgMid;
+          state.turfLight = t.turfLight;
+          state.pitchClay = t.pitchClay;
+          state.accent = patch.accent || t.accent;
+        } else if (patch.accent) {
+          state.accent = patch.accent;
+        }
+        if (patch.handle) state.handle = patch.handle;
+        if (patch.matchTag) state.matchTag = patch.matchTag;
+        if (patch.recordTag) state.recordTag = patch.recordTag;
+        if (Array.isArray(patch.tabs) && patch.tabs.length >= 4) {
+          state.tabs = [
+            patch.tabs[0] || "HOOK",
+            patch.tabs[1] || "FORM",
+            patch.tabs[2] || "KEY STAT",
+            patch.tabs[3] || "DUEL",
+            patch.tabs[4] || "3 REASONS",
+            patch.tabs[5] || "VERDICT",
+          ];
+        }
+        if (patch.s1) Object.assign(state.s1, patch.s1);
+        if (patch.sForm) Object.assign(state.sForm, patch.sForm);
+        if (patch.s2) {
+          if (patch.s2.number !== undefined) patch.s2.number = Number(patch.s2.number) || state.s2.number;
+          if (patch.s2.ringPct !== undefined) patch.s2.ringPct = Number(patch.s2.ringPct) || state.s2.ringPct;
+          Object.assign(state.s2, patch.s2);
+        }
+        if (patch.s3) Object.assign(state.s3, patch.s3);
+        if (patch.sReasons) Object.assign(state.sReasons, patch.sReasons);
+        if (patch.s4) Object.assign(state.s4, patch.s4);
+        if (patch.voiceScript) state.voiceScript = patch.voiceScript;
+
+        syncStateToFormInputs();
+        currentTime = 0;
+        lastSceneIndex = -1;
+        syncTimelineUI();
+        setPlayState(true);
+      }
+
+      async function handleAiDirectorPrompt(userPrompt) {
+        const prompt = userPrompt.trim();
+        if (!prompt) return;
+
+        appendChatBubble("user", prompt);
+        const btnSend = document.getElementById("btnSendAi");
+        btnSend.disabled = true;
+        appendChatBubble("ai", "Researching live stats & building a complete 6-scene high-retention reel + Hinglish voiceover...");
+
+        try {
+          const apiKey = "";
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+          const systemInstruction = `You are the lead scriptwriter & motion-graphics director for a viral cricket analytics channel like @professorofwhy.cricket.
+Your job is to create a COMPLETE, high-value, 35-45 second, 6-scene vertical video packed with genuine tactical insights, real player matchups, historical form stats, and a punchy Hinglish voiceover script (85-110 words).
+Use Google Search if needed so numbers and squads are accurate. Return a JSON object with reply, preset, accent, handle, matchTag, recordTag, tabs, s1, sForm, s2, s3, sReasons, s4, and voiceScript.`;
+
+          const payload = {
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            tools: [{ google_search: {} }],
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            generationConfig: { responseMimeType: "application/json" },
+          };
+
+          const res = await fetchWithRetry(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const result = await res.json();
+          const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawJson) throw new Error("Empty AI response");
+
+          const parsed = JSON.parse(rawJson);
+          applyAiPatch(parsed);
+          appendChatBubble("ai", `${parsed.reply || "Built your 6-scene reel!"} Synthesizing Hinglish voiceover...`);
+          await synthesizeAiVoiceover();
+        } catch (err) {
+          const lower = prompt.toLowerCase();
+          const fallbackPatch = {};
+          if (lower.includes("blue") || lower.includes("midnight")) fallbackPatch.preset = "midnight";
+          if (lower.includes("red") || lower.includes("crimson")) fallbackPatch.preset = "crimson";
+          if (lower.includes("green") || lower.includes("emerald")) fallbackPatch.preset = "emerald";
+          const numMatch = prompt.match(/\b(\d{2,5})\b/);
+          if (numMatch) fallbackPatch.s2 = { number: parseInt(numMatch[1], 10) };
+          const vsMatch = prompt.match(/([a-zA-Z. ]+)\s+vs\s+([a-zA-Z. ]+)/i);
+          if (vsMatch) {
+            const p1 = vsMatch[1].trim().split(" ").slice(-2).join(" ").toUpperCase();
+            const p2 = vsMatch[2].trim().split(" ").slice(0, 2).join(" ").toUpperCase();
+            fallbackPatch.matchTag = `${p1} vs ${p2}`;
+            fallbackPatch.s3 = { p1Name: p1, p2Name: p2 };
+          }
+          applyAiPatch(fallbackPatch);
+          appendChatBubble("ai", "Applied your quick edits across all 6 scenes!");
+        } finally {
+          btnSend.disabled = false;
+        }
+      }
+
+      document.querySelectorAll(".panel-tab").forEach((tabBtn) => {
+        tabBtn.addEventListener("click", () => {
+          document.querySelectorAll(".panel-tab").forEach((b) => {
+            b.classList.remove("bg-zinc-800", "bg-gradient-to-r", "from-orange-600", "to-amber-600", "text-white", "shadow");
+            b.classList.add("text-zinc-400");
+          });
+          if (tabBtn.dataset.panel === "step1" || tabBtn.dataset.panel === "aichat") {
+            tabBtn.classList.add("bg-gradient-to-r", "from-orange-600", "to-amber-600", "text-white", "shadow");
+          } else {
+            tabBtn.classList.add("bg-zinc-800", "text-white", "shadow");
+          }
+          tabBtn.classList.remove("text-zinc-400");
+
+          const target = tabBtn.dataset.panel;
+          document.querySelectorAll(".editor-panel").forEach((p) => p.classList.add("hidden"));
+          document.getElementById(`panel-${target}`).classList.remove("hidden");
+        });
+      });
+
+      async function runMatchAnalysis() {
+        const query = document.getElementById("inpMatchQuery").value.trim();
+        if (!query) return;
+
+        const btn = document.getElementById("btnRunAnalysis");
+        const lblBtn = document.getElementById("lblRunAnalysisBtn");
+        const lblStatus = document.getElementById("lblAnalysisStatus");
+        const badge = document.getElementById("lblAnalysisBadge");
+        const srcBox = document.getElementById("analysisSourcesBox");
+        const srcList = document.getElementById("analysisSourcesList");
+
+        btn.disabled = true;
+        lblBtn.textContent = "Researching...";
+        lblStatus.textContent = "Searching live match stats, pitch report & recent form...";
+        badge.textContent = "Searching";
+        badge.className = "text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-lg bg-orange-500/20 text-orange-400";
+
+        try {
+          const apiKey = "";
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+          const payload = {
+            contents: [{ role: "user", parts: [{ text: `Research this cricket match and provide a factual pre-match tactical brief: ${query}` }] }],
+            tools: [{ google_search: {} }],
+            systemInstruction: {
+              parts: [{ text: "Return a JSON object with: { matchTitle, h2hAndForm, pitchReport, tacticalAngle, reason1, reason2, reason3 }." }],
+            },
+            generationConfig: { responseMimeType: "application/json" },
+          };
+
+          const res = await fetchWithRetry(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) throw new Error("Empty analysis response");
+
+          const brief = JSON.parse(rawText);
+          if (brief.matchTitle) document.getElementById("inpAnMatchTitle").value = brief.matchTitle;
+          if (brief.h2hAndForm) document.getElementById("inpAnH2H").value = brief.h2hAndForm;
+          if (brief.pitchReport) document.getElementById("inpAnPitch").value = brief.pitchReport;
+          if (brief.tacticalAngle) document.getElementById("inpAnAngle").value = brief.tacticalAngle;
+          if (brief.reason1) document.getElementById("inpAnR1").value = brief.reason1;
+          if (brief.reason2) document.getElementById("inpAnR2").value = brief.reason2;
+          if (brief.reason3) document.getElementById("inpAnR3").value = brief.reason3;
+
+          const attrs = data?.candidates?.[0]?.groundingMetadata?.groundingAttributions || [];
+          const validSources = attrs.map((a) => a.web?.title).filter(Boolean).slice(0, 3);
+          if (validSources.length > 0) {
+            srcList.textContent = validSources.join(" • ");
+            srcBox.classList.remove("hidden");
+          } else {
+            srcBox.classList.add("hidden");
+          }
+
+          lblStatus.textContent = "Analysis ready! Edit any fact above, then click Approve Analysis.";
+          badge.textContent = "Researched";
+          badge.className = "text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-400";
+        } catch (err) {
+          lblStatus.textContent = "Couldn't fetch live stats—edit the fields manually and approve.";
+          badge.textContent = "Manual";
+          badge.className = "text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-lg bg-zinc-800 text-zinc-300";
+        } finally {
+          btn.disabled = false;
+          lblBtn.textContent = "Analyze Match";
+        }
+      }
+
+      document.getElementById("btnRunAnalysis").addEventListener("click", runMatchAnalysis);
+      document.querySelectorAll(".match-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          document.getElementById("inpMatchQuery").value = chip.dataset.match || chip.textContent;
+          runMatchAnalysis();
+        });
+      });
+
+      document.getElementById("btnApproveAnalysis").addEventListener("click", () => {
+        const title = document.getElementById("inpAnMatchTitle").value.trim();
+        const h2h = document.getElementById("inpAnH2H").value.trim();
+        const pitch = document.getElementById("inpAnPitch").value.trim();
+        const angle = document.getElementById("inpAnAngle").value.trim();
+        const r1 = document.getElementById("inpAnR1").value.trim();
+        const r2 = document.getElementById("inpAnR2").value.trim();
+        const r3 = document.getElementById("inpAnR3").value.trim();
+
+        if (title) state.matchTag = title.slice(0, 22).toUpperCase();
+        if (h2h) state.sForm.insight = h2h.toUpperCase();
+        if (pitch) state.s4.b1 = pitch.toUpperCase();
+        if (r1) state.sReasons.r1Desc = r1.toUpperCase();
+        if (r2) state.sReasons.r2Desc = r2.toUpperCase();
+        if (r3) state.sReasons.r3Desc = r3.toUpperCase();
+        syncStateToFormInputs();
+
+        document.querySelector('[data-panel="aichat"]').click();
+        document.getElementById("inpAiPrompt").value = `Build a 6-scene Hinglish reel for "${title}". H2H/Form: ${h2h}. Pitch: ${pitch}. Angle: ${angle}. Reasons: 1) ${r1}, 2) ${r2}, 3) ${r3}.`;
+        appendChatBubble("ai", `✅ Approved analysis for <b>${title}</b>! Your verified brief is loaded below—hit <b>Apply</b> or edit anything first.`);
+      });
+
+      document.getElementById("aiChatForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("inpAiPrompt");
+        const val = inp.value;
+        inp.value = "";
+        handleAiDirectorPrompt(val);
+      });
+
+      document.querySelectorAll(".ai-chip").forEach((chip) => {
+        chip.addEventListener("click", () => handleAiDirectorPrompt(chip.dataset.prompt || chip.textContent));
+      });
+
+      document.getElementById("btnGenerateVoice").addEventListener("click", synthesizeAiVoiceover);
+      document.getElementById("btnRegenTtsPanel").addEventListener("click", synthesizeAiVoiceover);
+      document.getElementById("selTtsVoice").addEventListener("change", (e) => (state.ttsVoice = e.target.value));
+
+      function bindInput(id, callback) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("input", (e) => callback(e.target.value));
+      }
+
+      bindInput("inpVoiceScript", (v) => (state.voiceScript = v));
+      document.getElementById("chkShowCaptions").addEventListener("change", (e) => (state.showCaptions = e.target.checked));
+      document.getElementById("chkCounterTicks").addEventListener("change", (e) => (state.counterTicks = e.target.checked));
+      document.getElementById("chkBgPulse").addEventListener("change", (e) => (state.bgPulse = e.target.checked));
+
+      document.querySelectorAll(".theme-preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".theme-preset-btn").forEach((b) => b.classList.remove("ring-2", "ring-orange-500"));
+          btn.classList.add("ring-2", "ring-orange-500");
+          const key = btn.dataset.preset;
+          const t = THEMES[key];
+          state.preset = key;
+          state.bgDark = t.bgDark;
+          state.bgMid = t.bgMid;
+          state.turfLight = t.turfLight;
+          state.pitchClay = t.pitchClay;
+          state.accent = t.accent;
+          document.getElementById("inpAccentColor").value = t.accent;
+          document.getElementById("lblAccentHex").textContent = t.accent;
+        });
+      });
+
+      bindInput("inpAccentColor", (v) => {
+        state.accent = v;
+        document.getElementById("lblAccentHex").textContent = v.toUpperCase();
+      });
+
+      bindInput("inpSceneDuration", (v) => {
+        state.sceneDuration = parseFloat(v) || 6;
+        document.getElementById("lblSceneSec").textContent = `${state.sceneDuration.toFixed(1)}s`;
+        document.getElementById("lblTotalSec").textContent = `${(state.sceneDuration * 6).toFixed(1)}s`;
+        syncTimelineUI();
+      });
+
+      bindInput("inpHandle", (v) => (state.handle = v || "@CHANNEL"));
+      bindInput("inpMatchTag", (v) => (state.matchTag = v || "MATCH"));
+      bindInput("inpRecordTag", (v) => (state.recordTag = v || "LIVE"));
+      [0, 1, 2, 3, 4, 5].forEach((i) => bindInput(`inpTab${i}`, (v) => (state.tabs[i] = v || `TAB ${i + 1}`)));
+
+      bindInput("inpS1Kicker", (v) => (state.s1.kicker = v));
+      bindInput("inpS1Pill", (v) => (state.s1.pill = v));
+      bindInput("inpS1Headline", (v) => (state.s1.headline = v));
+      bindInput("inpS1Highlight", (v) => (state.s1.highlight = v));
+      bindInput("inpS1Sub", (v) => (state.s1.sub = v));
+
+      bindInput("inpS2Number", (v) => (state.s2.number = parseInt(v, 10) || 0));
+      bindInput("inpS2Suffix", (v) => (state.s2.suffix = v));
+      bindInput("inpS2RingPct", (v) => (state.s2.ringPct = parseInt(v, 10) || 50));
+      bindInput("inpS2TopLabel", (v) => (state.s2.topLabel = v));
+      bindInput("inpS2Unit", (v) => (state.s2.unit = v));
+      bindInput("inpS2Sub", (v) => (state.s2.sub = v));
+
+      bindInput("inpS3Title", (v) => (state.s3.title = v));
+      bindInput("inpP1Name", (v) => (state.s3.p1Name = v));
+      bindInput("inpP1Role", (v) => (state.s3.p1Role = v));
+      bindInput("inpP1Stat", (v) => (state.s3.p1Stat = v));
+      bindInput("inpP2Name", (v) => (state.s3.p2Name = v));
+      bindInput("inpP2Role", (v) => (state.s3.p2Role = v));
+      bindInput("inpP2Stat", (v) => (state.s3.p2Stat = v));
+
+      function bindImageUpload(inputId, targetProp) {
+        document.getElementById(inputId).addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const img = new Image();
+          img.onload = () => (state.s3[targetProp] = img);
+          img.src = URL.createObjectURL(file);
+        });
+      }
+      bindImageUpload("inpP1Img", "p1Img");
+      bindImageUpload("inpP2Img", "p2Img");
+
+      bindInput("inpS4Bullet1", (v) => (state.s4.b1 = v));
+      bindInput("inpS4Bullet2", (v) => (state.s4.b2 = v));
+      bindInput("inpS4Bullet3", (v) => (state.s4.b3 = v));
+      bindInput("inpS4Cta", (v) => (state.s4.cta = v));
+
+      document.getElementById("chkSynthSfx").addEventListener("change", (e) => (state.synthSfx = e.target.checked));
+      document.getElementById("inpAudioFile").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        bgAudioEl.src = URL.createObjectURL(file);
+        state.hasAudioFile = true;
+        document.getElementById("lblAudioFile").textContent = file.name;
+        if (isPlaying) {
+          bgAudioEl.currentTime = 0;
+          bgAudioEl.play().catch(() => {});
+        }
+      });
+
+      document.getElementById("btnPlayPause").addEventListener("click", () => {
+        ensureAudioContext();
+        setPlayState(!isPlaying);
+      });
+
+      scrubber.addEventListener("input", (e) => {
+        currentTime = parseFloat(e.target.value) || 0;
+        lastSceneIndex = -1;
+        syncTimelineUI();
+        renderFrame(currentTime);
+      });
+
+      document.querySelectorAll("[data-jump]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          ensureAudioContext();
+          const idx = parseInt(btn.dataset.jump, 10) || 0;
+          currentTime = idx * state.sceneDuration + 0.01;
+          lastSceneIndex = -1;
+          syncTimelineUI();
+          setPlayState(true);
+        });
+      });
+
+      document.getElementById("btnTopExport").addEventListener("click", exportVideo);
+      document.getElementById("btnMainExport").addEventListener("click", exportVideo);
+
+      document.getElementById("btnResetDefaults").addEventListener("click", () => {
+        state = JSON.parse(JSON.stringify(defaultState));
+        syncStateToFormInputs();
+        currentTime = 0;
+        lastSceneIndex = -1;
+        syncTimelineUI();
+      });
+
+      window.addEventListener("load", () => {
+        syncTimelineUI();
+        requestAnimationFrame(animationTick);
+      });
+    })();
+  </script>
+</body>
+</html>
